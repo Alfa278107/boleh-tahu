@@ -472,7 +472,7 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false) {
     </article>`;
 }
 
-function renderLayout({ title, description, ogImage, basePath, settings, activeNav, isArticle = false, bodyHtml }) {
+function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, settings, activeNav, isArticle = false, bodyHtml }) {
   const homeUrl = withBase("/", basePath) || "/";
   const avatarUrl = withBase(settings.avatar || "/uploads/avatar-boleh-tahu.jpg", basePath);
   const cssUrl = withBase("/styles.css", basePath);
@@ -480,6 +480,11 @@ function renderLayout({ title, description, ogImage, basePath, settings, activeN
   const fullTitle = title ? `${title} — ${settings.blog_name}` : settings.blog_name;
   const desc = description || settings.bio;
   const year = new Date().getFullYear();
+  const cleanSiteUrl = String(siteUrl || "https://bolehtahu.my.id").replace(/\/+$/, "");
+  const canonicalUrl = `${cleanSiteUrl}${withBase(pagePath, basePath) || "/"}`;
+  const absoluteOgImage = ogImage
+    ? (/^https?:/i.test(ogImage) ? ogImage : `${cleanSiteUrl}${ogImage.startsWith("/") ? ogImage : `/${ogImage}`}`)
+    : "";
 
   return `<!doctype html>
 <html lang="id">
@@ -488,10 +493,12 @@ function renderLayout({ title, description, ogImage, basePath, settings, activeN
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
   <meta property="og:title" content="${escapeHtml(fullTitle)}" />
   <meta property="og:description" content="${escapeHtml(desc)}" />
   <meta property="og:type" content="${isArticle ? "article" : "website"}" />
-  ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}" />` : ""}
+  ${absoluteOgImage ? `<meta property="og:image" content="${escapeHtml(absoluteOgImage)}" />` : ""}
   <link rel="icon" type="image/jpeg" href="${escapeHtml(avatarUrl)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -584,6 +591,7 @@ export function buildSite(options = {}) {
   const rootDir = options.rootDir || ROOT;
   const distDir = options.distDir || path.join(rootDir, "dist");
   const basePath = normalizeBasePath(options.basePath ?? process.env.BASE_PATH ?? "");
+  const siteUrl = String(options.siteUrl ?? process.env.SITE_URL ?? "https://bolehtahu.my.id").replace(/\/+$/, "");
 
   const settingsPath = path.join(rootDir, "content", "settings.json");
   const settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
@@ -651,6 +659,10 @@ export function buildSite(options = {}) {
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(distDir, { recursive: true });
   fs.writeFileSync(path.join(distDir, ".nojekyll"), "");
+  const cnamePath = path.join(rootDir, "CNAME");
+  if (fs.existsSync(cnamePath)) {
+    fs.copyFileSync(cnamePath, path.join(distDir, "CNAME"));
+  }
 
   // Copy static styles, script, and uploads
   fs.copyFileSync(path.join(rootDir, "src", "styles.css"), path.join(distDir, "styles.css"));
@@ -822,6 +834,8 @@ export function buildSite(options = {}) {
     title: "",
     description: settings.bio,
     ogImage: bannerUrl || avatarUrl,
+    pagePath: "/",
+    siteUrl,
     basePath,
     settings,
     activeNav: "home",
@@ -916,6 +930,8 @@ export function buildSite(options = {}) {
         title: post.title,
         description: post.excerpt || settings.bio,
         ogImage: coverUrl || avatarUrl,
+        pagePath: `/posts/${post.slug}/`,
+        siteUrl,
         basePath,
         settings,
         activeNav: "article",
@@ -931,6 +947,8 @@ export function buildSite(options = {}) {
     title: "Halaman Tidak Ditemukan",
     description: "Halaman yang kamu cari tidak tersedia.",
     ogImage: avatarUrl,
+    pagePath: "/404.html",
+    siteUrl,
     basePath,
     settings,
     activeNav: "",
