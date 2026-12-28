@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Perbandingan kecepatan kabel USB-C">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e2952"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <circle cx="150" cy="110" r="140" fill="#38bdf8" opacity="0.10"/>
+  <circle cx="820" cy="430" r="170" fill="#facc15" opacity="0.09"/>
+  <rect x="64" y="68" width="832" height="404" rx="28" fill="#172245" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2"/>
+  <text x="112" y="132" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="30" font-weight="700">Bentuk Colokan Sama, Isi Jalurnya Beda</text>
+  <text x="112" y="166" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="18">Perbandingan kecepatan transfer data kabel USB-C</text>
+
+  <!-- Row 1: USB 2.0 -->
+  <text x="112" y="232" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="18" font-weight="600">USB-C (USB 2.0)</text>
+  <rect x="300" y="210" width="520" height="28" rx="14" fill="#0f172a"/>
+  <rect x="300" y="210" width="46" height="28" rx="14" fill="#94a3b8"/>
+  <text x="362" y="230" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="16" font-weight="600">480 Mbps (Kabel charger bawaan)</text>
+
+  <!-- Row 2: USB 3.2 -->
+  <text x="112" y="308" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="18" font-weight="600">USB-C (USB 3.2)</text>
+  <rect x="300" y="286" width="520" height="28" rx="14" fill="#0f172a"/>
+  <rect x="300" y="286" width="210" height="28" rx="14" fill="url(#cyan)"/>
+  <text x="526" y="306" fill="#7dd3fc" font-family="system-ui, sans-serif" font-size="16" font-weight="600">10 Gbps (20x lebih cepat)</text>
+
+  <!-- Row 3: USB4 / Thunderbolt -->
+  <text x="112" y="384" fill="#facc15" font-family="system-ui, sans-serif" font-size="18" font-weight="700">USB4 / Thunderbolt</text>
+  <rect x="300" y="362" width="520" height="28" rx="14" fill="#0f172a"/>
+  <rect x="300" y="362" width="520" height="28" rx="14" fill="#facc15"/>
+  <text x="640" y="382" fill="#0f172a" font-family="system-ui, sans-serif" font-size="16" font-weight="700">40–80 Gbps (80x+)</text>
+
+  <text x="112" y="438" fill="#64748b" font-family="system-ui, sans-serif" font-size="14">Boleh_Tahu · Visual Sederhana</text>
+</svg>

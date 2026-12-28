@@ -1,0 +1,18 @@
+{
+  "blog_name": "Boleh_Tahu",
+  "handle": "@Boleh_tahu",
+  "bio": "Bahas hal-hal teknis dan fakta unik yang sering bikin mikir, \"Kok bisa beda?\" Dijelaskan singkat, ringan, dan nggak ribet.",
+  "avatar": "/uploads/avatar-boleh-tahu.jpg",
+  "banner": "/uploads/banner-boleh-tahu.jpg",
+  "show_featured": true,
+  "featured_title": "Artikel Pilihan",
+  "featured_posts": [],
+  "home_post_limit": 6,
+  "home_sort": "newest",
+  "socials": {
+    "youtube": "https://youtube.com/@boleh_tahu?si=iqtf1NGuz297_Z9L",
+    "instagram": "https://www.instagram.com/bolehtahu_?jplx=MW1tcXltenByZGxtNQ%3D%3D",
+    "facebook": "https://www.facebook.com/share/1Ta6Gi9Ck6/"
+  },
+  "footer_note": "Ditulis singkat, ringan, dan nggak ribet."
+}

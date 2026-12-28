@@ -1,0 +1,15 @@
+{
+  "name": "blog-boleh-tahu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Blog pribadi Boleh_Tahu — ringan, modern frosted glass, siap untuk GitHub Pages dan Pages CMS.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
