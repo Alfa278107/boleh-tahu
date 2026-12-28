@@ -1,0 +1,154 @@
+media:
+  - name: uploads
+    label: Gambar & Media
+    input: content/uploads
+    output: /uploads
+    categories: [image]
+
+content:
+  - name: posts
+    label: Artikel Blog
+    type: collection
+    path: content/posts
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      primary: title
+      fields: [cover, title, category, date, featured, draft]
+      sort: [date, title, order]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Judul Artikel
+        type: string
+        required: true
+      - name: date
+        label: Tanggal Terbit
+        type: date
+        required: true
+      - name: draft
+        label: Simpan sebagai Draft (belum tayang)
+        type: boolean
+        default: false
+        description: Aktifkan jika artikel masih disimpan sebagai konsep dan belum ingin ditampilkan ke publik.
+      - name: featured
+        label: Sorot di Beranda (Artikel Pilihan)
+        type: boolean
+        default: false
+        description: Aktifkan untuk menampilkan artikel ini di bagian Artikel Pilihan paling atas beranda.
+      - name: order
+        label: Urutan Prioritas (opsional)
+        type: number
+        default: 10
+        description: Angka lebih kecil tampil lebih dulu saat mode urutan prioritas dipakai atau di bagian Artikel Pilihan.
+      - name: category
+        label: Kategori
+        type: select
+        required: true
+        default: Fakta Unik
+        options:
+          values:
+            - Teknologi
+            - Fakta Unik
+            - Cara Kerja
+            - Sains Sehari-hari
+            - Gadget & Internet
+      - name: excerpt
+        label: Ringkasan Singkat
+        type: text
+        required: true
+        description: 1–2 kalimat singkat yang muncul di kartu artikel halaman beranda.
+      - name: cover
+        label: Gambar Sampul Artikel
+        type: image
+        options:
+          media: uploads
+        description: Gambar utama yang muncul di kartu beranda dan bagian atas artikel.
+      - name: cover_caption
+        label: Keterangan Gambar Sampul (opsional)
+        type: string
+      - name: body
+        label: Isi Artikel
+        type: rich-text
+        required: true
+        description: "Tips atur posisi gambar: klik ikon gambar, pilih/upload foto, lalu isi kolom Alt Text dengan format: kiri | Caption foto, kanan | Caption foto, tengah | Caption foto, atau penuh | Caption foto."
+        options:
+          media: uploads
+          switcher: true
+
+  - name: settings
+    label: Pengaturan Profil & Beranda
+    type: file
+    path: content/settings.json
+    fields:
+      - name: blog_name
+        label: Nama Blog / Penulis
+        type: string
+        required: true
+      - name: handle
+        label: Username / Handle
+        type: string
+        description: Contoh @Boleh_tahu
+      - name: bio
+        label: Bio Singkat
+        type: text
+        required: true
+      - name: avatar
+        label: Foto Profil / Logo
+        type: image
+        options:
+          media: uploads
+      - name: banner
+        label: Gambar Banner Beranda (opsional)
+        type: image
+        options:
+          media: uploads
+      - name: show_featured
+        label: Tampilkan Bagian Artikel Pilihan di Beranda
+        type: boolean
+        default: true
+      - name: featured_title
+        label: Judul Bagian Artikel Pilihan
+        type: string
+        default: Artikel Pilihan
+      - name: featured_posts
+        label: Pilih & Urutkan Artikel Pilihan (opsional)
+        type: reference
+        description: Pilih artikel tertentu untuk disorot sesuai urutan di sini. Jika dikosongkan, beranda otomatis mengambil artikel yang tombol "Sorot di Beranda"-nya aktif.
+        options:
+          collection: posts
+          multiple: true
+          value: "{filename}"
+          label: "{title}"
+      - name: home_post_limit
+        label: Jumlah Artikel Awal di Beranda
+        type: number
+        default: 6
+        description: Berapa banyak artikel terbaru yang langsung muncul sebelum tombol "Lihat lebih banyak".
+      - name: home_sort
+        label: Urutan Artikel di Beranda
+        type: select
+        default: newest
+        options:
+          values:
+            - { value: newest, label: Terbaru lebih dulu }
+            - { value: oldest, label: Terlama lebih dulu }
+            - { value: priority, label: Berdasarkan Urutan Prioritas }
+      - name: socials
+        label: Tautan Media Sosial
+        type: object
+        fields:
+          - name: youtube
+            label: Link YouTube
+            type: string
+          - name: instagram
+            label: Link Instagram
+            type: string
+          - name: facebook
+            label: Link Facebook
+            type: string
+      - name: footer_note
+        label: Catatan Footer
+        type: string
+        default: Ditulis singkat, ringan, dan nggak ribet.
