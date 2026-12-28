@@ -422,17 +422,20 @@ function estimateReadingMinutes(markdown = "") {
 
 function renderSocialButtons(socials = {}, variant = "pill") {
   const platforms = [
-    { key: "youtube", label: "YouTube" },
-    { key: "instagram", label: "Instagram" },
-    { key: "facebook", label: "Facebook" },
+    { key: "youtube", label: "YouTube", desc: "Tonton penjelasan singkat & visual" },
+    { key: "instagram", label: "Instagram", desc: "Fakta unik & konten harian" },
+    { key: "facebook", label: "Facebook", desc: "Ikuti update & diskusi terbaru" },
   ];
 
   const items = platforms
     .filter(({ key }) => socials[key] && String(socials[key]).trim())
-    .map(({ key, label }) => {
+    .map(({ key, label, desc }) => {
       const href = escapeHtml(sanitizeUrl(socials[key]));
       if (variant === "icon") {
         return `<a class="icon-btn" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">${ICONS[key]}</a>`;
+      }
+      if (variant === "card") {
+        return `<a class="follow-card follow-card--${key}" href="${href}" target="_blank" rel="noopener noreferrer"><span class="follow-card__icon">${ICONS[key]}</span><span><span class="follow-card__label">${label}</span><span class="follow-card__sub">${desc}</span></span></a>`;
       }
       return `<a class="social-pill social-pill--${key}" href="${href}" target="_blank" rel="noopener noreferrer">${ICONS[key]}<span>${label}</span></a>`;
     });
@@ -511,6 +514,7 @@ function renderLayout({ title, description, ogImage, basePath, settings, activeN
     <div class="ambient-orb ambient-orb--1"></div>
     <div class="ambient-orb ambient-orb--2"></div>
     <div class="ambient-orb ambient-orb--3"></div>
+    <div class="ambient-orb ambient-orb--4"></div>
   </div>
 
   <header class="site-header">
@@ -674,6 +678,14 @@ export function buildSite(options = {}) {
       </section>`
       : "";
 
+  const categoryCounts = categories.map((cat) => ({
+    name: cat,
+    count: posts.filter((p) => p.category === cat).length,
+  }));
+
+  const quickReads = (featuredPosts.length > 0 ? featuredPosts : posts).slice(0, 4);
+  const socialCardsHtml = renderSocialButtons(settings.socials, "card");
+
   const homeBody = `
     <div class="container">
       <section class="profile-card glass ${bannerUrl ? "profile-card--has-banner" : ""}" aria-label="Profil penulis">
@@ -691,50 +703,119 @@ export function buildSite(options = {}) {
               ${renderSocialButtons(settings.socials, "pill")}
             </div>
           </div>
-          <p class="profile-card__bio">${escapeHtml(settings.bio)}</p>
+          <div class="profile-card__bio-row">
+            <p class="profile-card__bio">${escapeHtml(settings.bio)}</p>
+            <div class="profile-stats" aria-label="Ringkasan blog">
+              <span class="stat-pill"><strong>${posts.length}</strong> Artikel</span>
+              <span class="stat-pill"><strong>${categories.length}</strong> Topik</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      ${featuredSectionHtml}
+      <div class="home-layout">
+        <div class="home-main">
+          ${featuredSectionHtml}
 
-      <section id="daftar-artikel" aria-labelledby="judul-semua-artikel">
-        <div class="section-head">
-          <h2 id="judul-semua-artikel" class="section-title">Semua Artikel</h2>
-          <span class="section-count" data-posts-count aria-live="polite">${posts.length} artikel</span>
+          <section id="daftar-artikel" aria-labelledby="judul-semua-artikel">
+            <div class="section-head">
+              <h2 id="judul-semua-artikel" class="section-title">Semua Artikel</h2>
+              <span class="section-count" data-posts-count aria-live="polite">${posts.length} artikel</span>
+            </div>
+
+            <div class="filter-bar glass">
+              <div class="search-wrap">
+                ${ICONS.search}
+                <label class="sr-only" for="cari-artikel">Cari artikel</label>
+                <input id="cari-artikel" class="search-input" type="search" placeholder="Cari topik atau kata kunci..." autocomplete="off" data-search-input />
+                <button class="search-clear" type="button" data-search-clear hidden aria-label="Hapus pencarian">
+                  ${ICONS.close}
+                </button>
+              </div>
+              <div class="category-chips" role="group" aria-label="Filter kategori">
+                <button class="chip" type="button" data-category-chip="all" aria-pressed="true">Semua</button>
+                ${categories
+                  .map(
+                    (cat) =>
+                      `<button class="chip" type="button" data-category-chip="${escapeHtml(cat.toLowerCase())}" aria-pressed="false">${escapeHtml(cat)}</button>`,
+                  )
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="posts-grid" data-posts-grid data-limit="${homeLimit}">
+              ${posts.map((post, idx) => renderPostCard(post, basePath, idx, post.featured)).join("")}
+            </div>
+
+            <div class="empty-state glass" data-empty-state hidden>
+              <p>Belum ada artikel yang cocok dengan pencarian atau kategori tersebut.</p>
+            </div>
+
+            <div class="load-more-wrap">
+              <button class="btn" type="button" data-load-more hidden>Lihat artikel lainnya</button>
+            </div>
+          </section>
         </div>
 
-        <div class="filter-bar glass">
-          <div class="search-wrap">
-            ${ICONS.search}
-            <label class="sr-only" for="cari-artikel">Cari artikel</label>
-            <input id="cari-artikel" class="search-input" type="search" placeholder="Cari topik atau kata kunci..." autocomplete="off" data-search-input />
-            <button class="search-clear" type="button" data-search-clear hidden aria-label="Hapus pencarian">
-              ${ICONS.close}
-            </button>
-          </div>
-          <div class="category-chips" role="group" aria-label="Filter kategori">
-            <button class="chip" type="button" data-category-chip="all" aria-pressed="true">Semua</button>
-            ${categories
-              .map(
-                (cat) =>
-                  `<button class="chip" type="button" data-category-chip="${escapeHtml(cat.toLowerCase())}" aria-pressed="false">${escapeHtml(cat)}</button>`,
-              )
-              .join("")}
-          </div>
-        </div>
+        <aside class="sidebar" aria-label="Navigasi cepat dan tautan">
+          <section class="widget glass" aria-labelledby="widget-topik">
+            <h2 id="widget-topik" class="widget__title">
+              <span class="section-dot" aria-hidden="true"></span>
+              Jelajahi Topik
+            </h2>
+            <div class="topic-list" role="group" aria-label="Filter berdasarkan topik">
+              <button class="topic-item" type="button" data-category-chip="all" data-scroll-to-posts="true" aria-pressed="true">
+                <span>Semua Topik</span>
+                <span class="topic-item__count">${posts.length}</span>
+              </button>
+              ${categoryCounts
+                .map(
+                  (c) => `
+                  <button class="topic-item" type="button" data-category-chip="${escapeHtml(c.name.toLowerCase())}" data-scroll-to-posts="true" aria-pressed="false">
+                    <span>${escapeHtml(c.name)}</span>
+                    <span class="topic-item__count">${c.count}</span>
+                  </button>`,
+                )
+                .join("")}
+            </div>
+          </section>
 
-        <div class="posts-grid" data-posts-grid data-limit="${homeLimit}">
-          ${posts.map((post, idx) => renderPostCard(post, basePath, idx, post.featured)).join("")}
-        </div>
+          ${
+            quickReads.length > 0
+              ? `
+          <section class="widget glass" aria-labelledby="widget-bacaan">
+            <h2 id="widget-bacaan" class="widget__title">Bacaan Cepat</h2>
+            <div class="mini-post-list">
+              ${quickReads
+                .map(
+                  (post, idx) => `
+                  <a class="mini-post" href="${escapeHtml(withBase(`/posts/${post.slug}/`, basePath))}">
+                    <span class="mini-post__num">0${idx + 1}</span>
+                    <span>
+                      <span class="mini-post__title">${escapeHtml(post.title)}</span>
+                      <span class="mini-post__meta">${escapeHtml(post.category)} · ${post.readingMinutes} menit baca</span>
+                    </span>
+                  </a>`,
+                )
+                .join("")}
+            </div>
+          </section>`
+              : ""
+          }
 
-        <div class="empty-state glass" data-empty-state hidden>
-          <p>Belum ada artikel yang cocok dengan pencarian atau kategori tersebut.</p>
-        </div>
-
-        <div class="load-more-wrap">
-          <button class="btn" type="button" data-load-more hidden>Lihat artikel lainnya</button>
-        </div>
-      </section>
+          ${
+            socialCardsHtml
+              ? `
+          <section class="widget glass" aria-labelledby="widget-sosmed">
+            <h2 id="widget-sosmed" class="widget__title">Ikuti ${escapeHtml(settings.blog_name)}</h2>
+            <div class="follow-stack">
+              ${socialCardsHtml}
+            </div>
+          </section>`
+              : ""
+          }
+        </aside>
+      </div>
     </div>`;
 
   const indexHtml = renderLayout({

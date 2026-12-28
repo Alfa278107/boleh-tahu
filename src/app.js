@@ -149,8 +149,15 @@
     chips.forEach((chip) => {
       chip.addEventListener("click", () => {
         activeCategory = (chip.dataset.categoryChip || "all").toLowerCase();
-        chips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+        chips.forEach((c) => {
+          const isMatch = (c.dataset.categoryChip || "all").toLowerCase() === activeCategory;
+          c.setAttribute("aria-pressed", String(isMatch));
+        });
         renderList();
+        if (chip.dataset.scrollToPosts === "true") {
+          const target = document.getElementById("daftar-artikel");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
     });
 
