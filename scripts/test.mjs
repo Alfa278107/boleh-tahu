@@ -71,6 +71,12 @@ try {
   assert.match(indexHtml, /https:\/\/www\.instagram\.com\/bolehtahu_/);
   assert.match(indexHtml, /https:\/\/www\.facebook\.com\/share\/1Ta6Gi9Ck6\//);
   assert.equal(fs.readFileSync(path.join(tmpDist, "CNAME"), "utf8").trim(), "bolehtahu.my.id");
+  const sitemapXml = fs.readFileSync(path.join(tmpDist, "sitemap.xml"), "utf8");
+  assert.match(sitemapXml, /<loc>https:\/\/bolehtahu\.my\.id\/<\/loc>/);
+  assert.match(sitemapXml, /<loc>https:\/\/bolehtahu\.my\.id\/posts\/kenapa-kabel-usbc-kecepatannya-beda\/<\/loc>/);
+  const robotsTxt = fs.readFileSync(path.join(tmpDist, "robots.txt"), "utf8");
+  assert.match(robotsTxt, /Allow: \//);
+  assert.match(robotsTxt, /Sitemap: https:\/\/bolehtahu\.my\.id\/sitemap\.xml/);
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
 } finally {
