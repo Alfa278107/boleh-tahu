@@ -55,17 +55,22 @@ assert.match(html, /href="https:\/\/example\.com"/);
 assert.doesNotMatch(html, /javascript:/i);
 assert.match(html, /<div class="table-wrap"><table>/);
 
-// 4. Full build test with subpath & draft exclusion
+// 4. Full build test for custom root domain (https://bolehtahu.my.id) + CNAME
 const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), "boleh-tahu-test-"));
 try {
-  const result = buildSite({ distDir: tmpDist, basePath: "/blog-boleh-tahu" });
+  const result = buildSite({ distDir: tmpDist, basePath: "", siteUrl: "https://bolehtahu.my.id" });
   assert.ok(result.postCount >= 3, "Minimal 3 artikel contoh harus terbit");
   const indexHtml = fs.readFileSync(path.join(tmpDist, "index.html"), "utf8");
   assert.match(indexHtml, /Boleh_Tahu/);
-  assert.match(indexHtml, /\/blog-boleh-tahu\/styles\.css/);
+  assert.match(indexHtml, /href="\/styles\.css"/);
+  assert.match(indexHtml, /src="\/app\.js"/);
+  assert.match(indexHtml, /<link rel="canonical" href="https:\/\/bolehtahu\.my\.id\/" \/>/);
+  assert.match(indexHtml, /<meta property="og:url" content="https:\/\/bolehtahu\.my\.id\/" \/>/);
+  assert.match(indexHtml, /<meta property="og:image" content="https:\/\/bolehtahu\.my\.id\/uploads\//);
   assert.match(indexHtml, /https:\/\/youtube\.com\/@boleh_tahu/);
   assert.match(indexHtml, /https:\/\/www\.instagram\.com\/bolehtahu_/);
   assert.match(indexHtml, /https:\/\/www\.facebook\.com\/share\/1Ta6Gi9Ck6\//);
+  assert.equal(fs.readFileSync(path.join(tmpDist, "CNAME"), "utf8").trim(), "bolehtahu.my.id");
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
 } finally {
