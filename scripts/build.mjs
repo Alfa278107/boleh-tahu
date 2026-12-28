@@ -963,6 +963,28 @@ export function buildSite(options = {}) {
   });
   fs.writeFileSync(path.join(distDir, "404.html"), notFoundHtml, "utf8");
 
+  // Generate sitemap.xml and robots.txt automatically on every build
+  const homeFullUrl = `${siteUrl}${withBase("/", basePath) || "/"}`;
+  const latestDate = posts.reduce((max, p) => (p.dateIso > max ? p.dateIso : max), "") || new Date().toISOString().slice(0, 10);
+  const sitemapEntries = [
+    { loc: homeFullUrl, lastmod: latestDate },
+    ...posts.map((post) => ({
+      loc: `${siteUrl}${withBase(`/posts/${post.slug}/`, basePath)}`,
+      lastmod: post.dateIso,
+    })),
+  ];
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries
+    .map((u) => `  <url>\n    <loc>${escapeHtml(u.loc)}</loc>\n    <lastmod>${escapeHtml(u.lastmod)}</lastmod>\n  </url>`)
+    .join("\n")}\n</urlset>\n`;
+  fs.writeFileSync(path.join(distDir, "sitemap.xml"), sitemapXml, "utf8");
+
+  const sitemapUrl = `${siteUrl}${withBase("/sitemap.xml", basePath)}`;
+  fs.writeFileSync(
+    path.join(distDir, "robots.txt"),
+    `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}\n`,
+    "utf8",
+  );
+
   return { postCount: posts.length, featuredCount: featuredPosts.length, distDir, basePath };
 }
 
