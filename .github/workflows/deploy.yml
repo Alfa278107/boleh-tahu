@@ -32,8 +32,8 @@ jobs:
 
       - name: Bangun website statis
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          SITE_URL: ${{ steps.pages.outputs.origin }}${{ steps.pages.outputs.base_path }}
+          BASE_PATH: ""
+          SITE_URL: "https://bolehtahu.my.id"
         run: node scripts/build.mjs
 
       - name: Unggah hasil build
