@@ -21,9 +21,9 @@ Kalau kamu tipe orang yang lebih cepat paham lewat visual, Trello terasa sangat 
 
 Cara pakainya dibangun dari tiga bagian sederhana:
 
-- Board (Papan): Wadah besar untuk satu proyek, misalnya "Persiapan Pensi" atau "Bikin Website".
-- List (Kolom): Tahapan kerja, biasanya dibagi menjadi *To Do* (belum dikerjakan), *In Progress* (sedang dikerjakan), dan *Done* (selesai).
-- Card (Kartu):\*\* Rincian tiap tugas yang bisa diisi tenggat waktu, label warna, lampiran file, hingga kolom komentar.
+- **Board (Papan):** Wadah besar untuk satu proyek, misalnya "Persiapan Pensi" atau "Bikin Website".
+- **List (Kolom):** Tahapan kerja, biasanya dibagi menjadi *To Do* (belum dikerjakan), *In Progress* (sedang dikerjakan), dan *Done* (selesai).
+- **Card (Kartu):** Rincian tiap tugas yang bisa diisi tenggat waktu, label warna, lampiran file, hingga kolom komentar.
 
 Saat tugas mulai dikerjakan, kamu tinggal menggeser kartunya dari kiri ke kanan. Trello juga dilengkapi **Power-Ups** untuk menyambungkan aplikasi lain seperti Google Drive dan Slack, serta **Butler** fitur otomatisasi yang bisa menandai tugas selesai secara otomatis begitu kartunya dipindah ke kolom *Done*.
 
@@ -39,8 +39,8 @@ Keunggulan Asana terasa saat proyek mulai rumit dan melibatkan banyak orang:
 
 ![](/uploads/1798579472447.jpg)
 
-- **Urutan Tugas (_Task Dependencies_):** Kamu bisa mengunci aturan bahwa Tugas B baru boleh dikerjakan setelah Tugas A benar-benar beres, sehingga tim tidak saling mendahului.
-- **Pemantau Tujuan (_Goals_ dan _Portfolios_):** Pimpinan tim bisa memantau beberapa proyek sekaligus dan memastikan pekerjaan harian tetap mengarah ke target utama organisasi.
+- **Urutan Tugas (*Task Dependencies*):** Kamu bisa mengunci aturan bahwa Tugas B baru boleh dikerjakan setelah Tugas A benar-benar beres, sehingga tim tidak saling mendahului.
+- **Pemantau Tujuan (*Goals* dan *Portfolios*):** Pimpinan tim bisa memantau beberapa proyek sekaligus dan memastikan pekerjaan harian tetap mengarah ke target utama organisasi.
 
 ![](/uploads/1798579474701.jpg)
 
