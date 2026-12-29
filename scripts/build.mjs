@@ -18,10 +18,15 @@ const ICONS = {
   sun: `<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
   search: `<svg class="search-wrap__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+  searchDock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
   arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>`,
   arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>`,
-  link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  arrowUp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>`,
+  link: `<svg class="icon-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+  check: `<svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>`,
+  topics: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
 };
 
 export function escapeHtml(str = "") {
@@ -443,13 +448,14 @@ function renderSocialButtons(socials = {}, variant = "pill") {
   return items.join("");
 }
 
-function renderPostCard(post, basePath, index, showFeaturedBadge = false) {
+function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead = false) {
   const postUrl = withBase(`/posts/${post.slug}/`, basePath);
   const coverUrl = post.cover ? withBase(post.cover, basePath) : withBase("/uploads/banner-boleh-tahu.jpg", basePath);
   const searchBlob = `${post.title} ${post.excerpt} ${post.category}`.toLowerCase();
+  const leadClass = isLead ? " post-card--lead" : "";
 
   return `
-    <article class="post-card glass" data-post-card data-category="${escapeHtml(post.category.toLowerCase())}" data-search="${escapeHtml(searchBlob)}" style="--stagger: ${Math.min(index, 8)}">
+    <article class="post-card${leadClass}" data-post-card data-reveal data-category="${escapeHtml(post.category.toLowerCase())}" data-search="${escapeHtml(searchBlob)}" style="--stagger-index: ${Math.min(index, 5)}">
       <div class="post-card__media">
         <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />
         <div class="post-card__badges">
@@ -467,9 +473,57 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false) {
           <a class="post-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
         </h3>
         <p class="post-card__excerpt">${escapeHtml(post.excerpt)}</p>
-        <span class="post-card__cta" aria-hidden="true">Baca selengkapnya ${ICONS.arrowRight}</span>
+        <span class="post-card__cta" aria-hidden="true"><span class="post-card__cta-label">Baca selengkapnya</span> ${ICONS.arrowRight}</span>
       </div>
     </article>`;
+}
+
+function renderMobileDock({ homeUrl, activeNav, isArticle }) {
+  if (isArticle) {
+    return `
+  <nav class="mobile-dock" aria-label="Aksi cepat artikel">
+    <div class="mobile-dock__grid">
+      <a class="dock-btn" href="${escapeHtml(homeUrl)}">
+        ${ICONS.arrowLeft}
+        <span>Kembali</span>
+      </a>
+      <button class="dock-btn" type="button" data-copy-link aria-label="Salin tautan artikel">
+        <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
+        <span data-copy-label data-short-label="true">Salin</span>
+      </button>
+      <button class="dock-btn" type="button" data-theme-toggle aria-label="Ganti tema warna">
+        <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
+        <span>Tema</span>
+      </button>
+      <button class="dock-btn" type="button" data-scroll-top aria-label="Kembali ke atas halaman">
+        ${ICONS.arrowUp}
+        <span>Ke Atas</span>
+      </button>
+    </div>
+  </nav>`;
+  }
+
+  return `
+  <nav class="mobile-dock" aria-label="Navigasi cepat beranda">
+    <div class="mobile-dock__grid">
+      <a class="dock-btn" href="${escapeHtml(homeUrl)}" ${activeNav === "home" ? 'aria-current="page"' : ""}>
+        ${ICONS.home}
+        <span>Beranda</span>
+      </a>
+      <button class="dock-btn" type="button" data-dock-search data-home-url="${escapeHtml(homeUrl)}">
+        ${ICONS.searchDock}
+        <span>Cari</span>
+      </button>
+      <button class="dock-btn" type="button" data-dock-topics data-home-url="${escapeHtml(homeUrl)}">
+        ${ICONS.topics}
+        <span>Topik</span>
+      </button>
+      <button class="dock-btn" type="button" data-theme-toggle aria-label="Ganti tema warna">
+        <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
+        <span>Tema</span>
+      </button>
+    </div>
+  </nav>`;
 }
 
 function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, settings, activeNav, isArticle = false, bodyHtml }) {
@@ -520,18 +574,11 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
   ${isArticle ? `<div class="reading-progress" aria-hidden="true"><div class="reading-progress__bar" data-reading-progress></div></div>` : ""}
 
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-orb ambient-orb--1"></div>
-    <div class="ambient-orb ambient-orb--2"></div>
-    <div class="ambient-orb ambient-orb--3"></div>
-    <div class="ambient-orb ambient-orb--4"></div>
-  </div>
-
   <header class="site-header">
     <div class="container">
-      <nav class="nav-bar glass" aria-label="Navigasi utama">
+      <nav class="nav-bar" aria-label="Navigasi utama">
         <a class="brand" href="${escapeHtml(homeUrl)}">
-          <img class="brand__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="34" height="34" />
+          <img class="brand__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="32" height="32" />
           <span>${escapeHtml(settings.blog_name)}</span>
         </a>
         <div class="nav-actions">
@@ -543,7 +590,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
             ${renderSocialButtons(settings.socials, "icon")}
           </div>
           <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Ganti tema warna" title="Ganti tema warna">
-            ${ICONS.sun}${ICONS.moon}
+            <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
           </button>
         </div>
       </nav>
@@ -556,7 +603,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-panel glass">
+      <div class="footer-panel">
         <div class="footer-brand">
           <img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="40" height="40" loading="lazy" />
           <div>
@@ -570,6 +617,13 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
       </div>
     </div>
   </footer>
+
+  ${renderMobileDock({ homeUrl, activeNav, isArticle })}
+
+  <div class="toast" role="status" aria-live="polite" aria-atomic="true" data-toast>
+    <span class="toast__icon">${ICONS.check}</span>
+    <span data-toast-message>Tautan artikel disalin</span>
+  </div>
 
   <script src="${escapeHtml(jsUrl)}" defer></script>
 </body>
@@ -666,6 +720,10 @@ export function buildSite(options = {}) {
   if (fs.existsSync(cnamePath)) {
     fs.copyFileSync(cnamePath, path.join(distDir, "CNAME"));
   }
+  const adsTxtPath = path.join(rootDir, "ads.txt");
+  if (fs.existsSync(adsTxtPath)) {
+    fs.copyFileSync(adsTxtPath, path.join(distDir, "ads.txt"));
+  }
 
   // Copy static styles, script, and uploads
   fs.copyFileSync(path.join(rootDir, "src", "styles.css"), path.join(distDir, "styles.css"));
@@ -676,19 +734,21 @@ export function buildSite(options = {}) {
   const avatarUrl = withBase(settings.avatar || "/uploads/avatar-boleh-tahu.jpg", basePath);
   const bannerUrl = settings.banner ? withBase(settings.banner, basePath) : "";
 
+  const featuredHighlights = featuredPosts.slice(0, 2);
+  const featuredGridClass = featuredHighlights.length === 1 ? "featured-grid--single" : "featured-grid--multi";
   const featuredSectionHtml =
-    featuredPosts.length > 0
+    featuredHighlights.length > 0
       ? `
       <section class="featured-section" aria-labelledby="judul-pilihan">
         <div class="section-head">
           <h2 id="judul-pilihan" class="section-title">
-            <span class="section-dot" aria-hidden="true"></span>
+            <span class="section-mark" aria-hidden="true"></span>
             ${escapeHtml(settings.featured_title || "Artikel Pilihan")}
           </h2>
-          <span class="section-count">${featuredPosts.length} sorotan</span>
+          <span class="section-count">${featuredHighlights.length} sorotan</span>
         </div>
-        <div class="featured-grid">
-          ${featuredPosts.map((post, idx) => renderPostCard(post, basePath, idx, true)).join("")}
+        <div class="featured-grid ${featuredGridClass}">
+          ${featuredHighlights.map((post, idx) => renderPostCard(post, basePath, idx, true, idx === 0)).join("")}
         </div>
       </section>`
       : "";
@@ -698,32 +758,31 @@ export function buildSite(options = {}) {
     count: posts.filter((p) => p.category === cat).length,
   }));
 
-  const quickReads = (featuredPosts.length > 0 ? featuredPosts : posts).slice(0, 4);
+  const quickReads = posts.slice(0, 4);
   const socialCardsHtml = renderSocialButtons(settings.socials, "card");
 
   const homeBody = `
     <div class="container">
-      <section class="profile-card glass ${bannerUrl ? "profile-card--has-banner" : ""}" aria-label="Profil penulis">
-        ${bannerUrl ? `<div class="profile-card__banner"><img src="${escapeHtml(bannerUrl)}" alt="Banner ${escapeHtml(settings.blog_name)}" /></div>` : ""}
-        <div class="profile-card__body">
-          <div class="profile-card__top">
-            <div class="profile-card__identity">
-              <img class="profile-card__avatar" src="${escapeHtml(avatarUrl)}" alt="Foto profil ${escapeHtml(settings.blog_name)}" width="96" height="96" />
-              <div class="profile-card__titles">
-                <h1 class="profile-card__name">${escapeHtml(settings.blog_name)}</h1>
-                ${settings.handle ? `<span class="profile-card__handle">${escapeHtml(settings.handle)}</span>` : ""}
-              </div>
+      <section class="masthead" data-reveal aria-label="Masthead publikasi">
+        <div class="masthead__lead">
+          <img class="masthead__avatar" src="${escapeHtml(avatarUrl)}" alt="Logo ${escapeHtml(settings.blog_name)}" width="64" height="64" />
+          <div class="masthead__content">
+            <div class="masthead__eyebrow">
+              <span class="masthead__dot" aria-hidden="true"></span>
+              <span>Catatan Teknis &amp; Fakta Unik${settings.handle ? ` · ${escapeHtml(settings.handle)}` : ""}</span>
             </div>
-            <div class="social-list" aria-label="Ikuti di media sosial">
-              ${renderSocialButtons(settings.socials, "pill")}
-            </div>
+            <h1 class="masthead__title">${escapeHtml(settings.blog_name)}</h1>
+            <p class="masthead__bio">${escapeHtml(settings.bio)}</p>
           </div>
-          <div class="profile-card__bio-row">
-            <p class="profile-card__bio">${escapeHtml(settings.bio)}</p>
-            <div class="profile-stats" aria-label="Ringkasan blog">
-              <span class="stat-pill"><strong>${posts.length}</strong> Artikel</span>
-              <span class="stat-pill"><strong>${categories.length}</strong> Topik</span>
-            </div>
+        </div>
+        <div class="masthead__stats" aria-label="Ringkasan publikasi">
+          <div class="stat-item">
+            <span class="stat-item__value">${posts.length}</span>
+            <span class="stat-item__label">Artikel</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-item__value">${categories.length}</span>
+            <span class="stat-item__label">Topik</span>
           </div>
         </div>
       </section>
@@ -738,31 +797,34 @@ export function buildSite(options = {}) {
               <span class="section-count" data-posts-count aria-live="polite">${posts.length} artikel</span>
             </div>
 
-            <div class="filter-bar glass">
-              <div class="search-wrap">
+            <div class="filter-bar">
+              <div class="search-wrap" data-search-wrap>
                 ${ICONS.search}
                 <label class="sr-only" for="cari-artikel">Cari artikel</label>
                 <input id="cari-artikel" class="search-input" type="search" placeholder="Cari topik atau kata kunci..." autocomplete="off" data-search-input />
+                <kbd class="search-kbd" aria-hidden="true">/</kbd>
                 <button class="search-clear" type="button" data-search-clear hidden aria-label="Hapus pencarian">
                   ${ICONS.close}
                 </button>
               </div>
-              <div class="category-chips" role="group" aria-label="Filter kategori">
-                <button class="chip" type="button" data-category-chip="all" aria-pressed="true">Semua</button>
-                ${categories
-                  .map(
-                    (cat) =>
-                      `<button class="chip" type="button" data-category-chip="${escapeHtml(cat.toLowerCase())}" aria-pressed="false">${escapeHtml(cat)}</button>`,
-                  )
-                  .join("")}
+              <div class="category-chips-wrap" id="filter-kategori" data-chips-wrap>
+                <div class="category-chips" role="group" aria-label="Filter kategori">
+                  <button class="chip" type="button" data-category-chip="all" aria-pressed="true">Semua</button>
+                  ${categories
+                    .map(
+                      (cat) =>
+                        `<button class="chip" type="button" data-category-chip="${escapeHtml(cat.toLowerCase())}" aria-pressed="false">${escapeHtml(cat)}</button>`,
+                    )
+                    .join("")}
+                </div>
               </div>
             </div>
 
             <div class="posts-grid" data-posts-grid data-limit="${homeLimit}">
-              ${posts.map((post, idx) => renderPostCard(post, basePath, idx, post.featured)).join("")}
+              ${posts.map((post, idx) => renderPostCard(post, basePath, idx, post.featured, false)).join("")}
             </div>
 
-            <div class="empty-state glass" data-empty-state hidden>
+            <div class="empty-state" data-empty-state hidden>
               <p>Belum ada artikel yang cocok dengan pencarian atau kategori tersebut.</p>
             </div>
 
@@ -773,9 +835,9 @@ export function buildSite(options = {}) {
         </div>
 
         <aside class="sidebar" aria-label="Navigasi cepat dan tautan">
-          <section class="widget glass" aria-labelledby="widget-topik">
+          <section class="widget" data-reveal aria-labelledby="widget-topik">
             <h2 id="widget-topik" class="widget__title">
-              <span class="section-dot" aria-hidden="true"></span>
+              <span class="section-mark" aria-hidden="true"></span>
               Jelajahi Topik
             </h2>
             <div class="topic-list" role="group" aria-label="Filter berdasarkan topik">
@@ -798,8 +860,8 @@ export function buildSite(options = {}) {
           ${
             quickReads.length > 0
               ? `
-          <section class="widget glass" aria-labelledby="widget-bacaan">
-            <h2 id="widget-bacaan" class="widget__title">Bacaan Cepat</h2>
+          <section class="widget" data-reveal aria-labelledby="widget-bacaan">
+            <h2 id="widget-bacaan" class="widget__title">Indeks Terbaru</h2>
             <div class="mini-post-list">
               ${quickReads
                 .map(
@@ -821,7 +883,7 @@ export function buildSite(options = {}) {
           ${
             socialCardsHtml
               ? `
-          <section class="widget glass" aria-labelledby="widget-sosmed">
+          <section class="widget" data-reveal aria-labelledby="widget-sosmed">
             <h2 id="widget-sosmed" class="widget__title">Ikuti ${escapeHtml(settings.blog_name)}</h2>
             <div class="follow-stack">
               ${socialCardsHtml}
@@ -859,7 +921,7 @@ export function buildSite(options = {}) {
         <nav class="post-pager" aria-label="Navigasi antar artikel">
           ${
             prevPost
-              ? `<a class="pager-card glass" href="${escapeHtml(withBase(`/posts/${prevPost.slug}/`, basePath))}">
+              ? `<a class="pager-card" href="${escapeHtml(withBase(`/posts/${prevPost.slug}/`, basePath))}">
                   <span class="pager-card__label">← Artikel sebelumnya</span>
                   <span class="pager-card__title">${escapeHtml(prevPost.title)}</span>
                 </a>`
@@ -867,7 +929,7 @@ export function buildSite(options = {}) {
           }
           ${
             nextPost
-              ? `<a class="pager-card pager-card--next glass" href="${escapeHtml(withBase(`/posts/${nextPost.slug}/`, basePath))}">
+              ? `<a class="pager-card pager-card--next" href="${escapeHtml(withBase(`/posts/${nextPost.slug}/`, basePath))}">
                   <span class="pager-card__label">Artikel berikutnya →</span>
                   <span class="pager-card__title">${escapeHtml(nextPost.title)}</span>
                 </a>`
@@ -879,10 +941,10 @@ export function buildSite(options = {}) {
     const articleBody = `
       <div class="container container--article">
         <div class="article-nav-top">
-          <a class="back-link glass" href="${escapeHtml(homeUrl)}">${ICONS.arrowLeft}<span>Kembali ke Beranda</span></a>
+          <a class="back-link" href="${escapeHtml(homeUrl)}">${ICONS.arrowLeft}<span>Kembali ke Beranda</span></a>
         </div>
 
-        <article class="article-shell glass">
+        <article class="article-shell" data-reveal>
           <header class="article-header">
             <div class="article-meta-row">
               <span class="article-category">${escapeHtml(post.category)}</span>
@@ -916,7 +978,7 @@ export function buildSite(options = {}) {
               </div>
             </div>
             <button class="copy-btn" type="button" data-copy-link>
-              ${ICONS.link}
+              <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
               <span data-copy-label>Salin tautan</span>
             </button>
           </div>
@@ -957,9 +1019,9 @@ export function buildSite(options = {}) {
     activeNav: "",
     bodyHtml: `
       <div class="container container--article">
-        <section class="article-shell glass" style="text-align: center;">
+        <section class="article-shell" style="text-align: center;">
           <h1 class="article-title">404 — Halaman Tidak Ditemukan</h1>
-          <p class="article-excerpt" style="margin-bottom: 24px;">Artikel atau alamat yang kamu buka mungkin sudah dipindahkan atau belum terbit.</p>
+          <p class="article-excerpt" style="margin-bottom: var(--space-6);">Artikel atau alamat yang kamu buka mungkin sudah dipindahkan atau belum terbit.</p>
           <a class="btn" href="${escapeHtml(homeUrl)}">Kembali ke Beranda</a>
         </section>
       </div>`,
