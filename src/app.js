@@ -1,13 +1,19 @@
 (() => {
   const root = document.documentElement;
   const THEME_KEY = "boleh-tahu-theme";
-  const THEME_COLORS = { light: "#F8F9FA", dark: "#000000" };
+  const isArticlePage = document.body.classList.contains("page-article");
+  const THEME_COLORS = {
+    light: isArticlePage ? "#FFFFFF" : "#F8F9FA",
+    dark: "#000000",
+  };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const prefersReducedMotion = () => reducedMotionQuery.matches;
   const scrollBehavior = () => (prefersReducedMotion() ? "auto" : "smooth");
 
-  // 1. Light / Dark Mode Toggle (syncs header + mobile thumb-zone dock + meta theme-color)
+  // =========================================================================
+  // 1. Light / Dark Mode + View Transitions Circular Reveal
+  // =========================================================================
   const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
   const getSystemTheme = () =>
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -46,17 +52,86 @@
     if (!manual) applyTheme(event.matches ? "dark" : "light");
   });
 
-  themeButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = root.dataset.theme === "dark" ? "light" : "dark";
-      applyTheme(next);
+  const toggleThemeFromButton = (btn) => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    const persist = () => {
       try {
         localStorage.setItem(THEME_KEY, next);
       } catch {}
+    };
+
+    if (!document.startViewTransition || prefersReducedMotion()) {
+      applyTheme(next);
+      persist();
+      return;
+    }
+
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    root.classList.add("is-theme-transitioning");
+    const transition = document.startViewTransition(() => {
+      applyTheme(next);
+      persist();
     });
+
+    transition.ready
+      .then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${Math.ceil(maxRadius)}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 420,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {});
+
+    transition.finished.finally(() => {
+      root.classList.remove("is-theme-transitioning");
+    });
+  };
+
+  themeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => toggleThemeFromButton(btn));
   });
 
-  // 2. Non-intrusive Status Toast Helper
+  // =========================================================================
+  // 2. Media Shimmer Skeleton Loading Transition (Zero Text Blocking)
+  // =========================================================================
+  const mediaContainers = Array.from(
+    document.querySelectorAll(".post-card__media, .article-cover, .article-figure"),
+  );
+  mediaContainers.forEach((container) => {
+    const img = container.querySelector("img");
+    if (!img) return;
+    if (img.complete && img.naturalWidth > 0) {
+      container.classList.add("is-img-loaded");
+      return;
+    }
+    container.classList.add("is-img-loading");
+    const finish = () => {
+      container.classList.remove("is-img-loading");
+      container.classList.add("is-img-loaded");
+    };
+    img.addEventListener("load", finish, { once: true });
+    img.addEventListener("error", finish, { once: true });
+  });
+
+  // =========================================================================
+  // 3. Non-Intrusive Status Toast Helper
+  // =========================================================================
   const toastEl = document.querySelector("[data-toast]");
   const toastMsgEl = document.querySelector("[data-toast-message]");
   let toastTimer = null;
@@ -71,13 +146,114 @@
     }, 2000);
   };
 
-  // 3. Unified Passive Scroll Controller (Sticky Header + Back to Top + Reading Progress Fallback)
+  // =========================================================================
+  // 4. Floating Pill Mobile Nav — Sliding Active Indicator
+  // =========================================================================
+  const mobileDock = document.querySelector("[data-mobile-dock]");
+  const dockIndicator = document.querySelector("[data-dock-indicator]");
+  const dockItems = mobileDock ? Array.from(mobileDock.querySelectorAll(".dock-btn")) : [];
+  let activeDockBtn =
+    (mobileDock && mobileDock.querySelector('.dock-btn[aria-current="page"]')) || dockItems[0] || null;
+
+  const syncDockIndicator = (targetBtn) => {
+    if (!mobileDock || !dockIndicator || !targetBtn) return;
+    if (window.innerWidth >= 768) return;
+    activeDockBtn = targetBtn;
+    dockItems.forEach((b) => b.classList.toggle("is-active", b === targetBtn));
+    const x = targetBtn.offsetLeft;
+    const w = targetBtn.offsetWidth;
+    if (w > 0) {
+      dockIndicator.style.width = `${w}px`;
+      dockIndicator.style.transform = `translate3d(${x}px, 0, 0)`;
+      dockIndicator.classList.add("is-ready");
+    }
+  };
+
+  if (activeDockBtn) {
+    requestAnimationFrame(() => syncDockIndicator(activeDockBtn));
+  }
+
+  dockItems.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!btn.hasAttribute("data-theme-toggle")) {
+        syncDockIndicator(btn);
+      }
+    });
+  });
+
+  // =========================================================================
+  // 5. Article TOC Popover + Scroll-Spy + Reading Percentage
+  // =========================================================================
+  const tocPopover = document.querySelector("[data-toc-popover]");
+  const tocToggles = Array.from(document.querySelectorAll("[data-toc-toggle]"));
+  const tocCloseBtn = document.querySelector("[data-toc-close]");
+  const tocDetails = document.querySelector("[data-toc-details]");
+  const tocLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+  const tocProgressEls = Array.from(document.querySelectorAll("[data-toc-progress]"));
+  const articleProse = document.querySelector("[data-article-prose]");
+  const articleHeadings = articleProse
+    ? Array.from(articleProse.querySelectorAll("h2[id], h3[id]"))
+    : [];
+
+  const setTocPopoverOpen = (open) => {
+    if (!tocPopover) return;
+    tocPopover.hidden = !open;
+    tocToggles.forEach((btn) => btn.setAttribute("aria-expanded", String(open)));
+  };
+
+  tocToggles.forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (tocPopover) {
+        setTocPopoverOpen(tocPopover.hidden);
+      } else if (tocDetails) {
+        tocDetails.open = true;
+        tocDetails.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+      }
+    });
+  });
+
+  if (tocCloseBtn) {
+    tocCloseBtn.addEventListener("click", () => setTocPopoverOpen(false));
+  }
+
+  tocLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      setTocPopoverOpen(false);
+      if (tocDetails && window.innerWidth < 1024) {
+        tocDetails.open = false;
+      }
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!tocPopover || tocPopover.hidden) return;
+    if (tocPopover.contains(event.target)) return;
+    if (tocToggles.some((btn) => btn.contains(event.target))) return;
+    setTocPopoverOpen(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tocPopover && !tocPopover.hidden) {
+      setTocPopoverOpen(false);
+    }
+  });
+
+  // =========================================================================
+  // 6. Unified Passive Scroll Controller
+  //    (Sticky Header + Mobile Pill Scroll-Shrink + Floating Toolbar +
+  //     Back-to-Top + TOC Scroll-Spy + Reading Percentage)
+  // =========================================================================
   const siteHeader = document.querySelector("[data-site-header]") || document.querySelector(".site-header");
-  const backToTopBtn = document.querySelector("[data-back-to-top]");
+  const articleHeader = document.querySelector("[data-article-header]");
+  const articleToolbar = document.querySelector("[data-article-toolbar]");
+  const backToTopBtn = document.querySelector(".back-to-top[data-back-to-top]");
   const progressBar = document.querySelector("[data-reading-progress]");
   const needsProgressFallback = Boolean(progressBar && !CSS.supports("animation-timeline", "scroll()"));
+  const daftarArtikelSection = document.getElementById("daftar-artikel");
 
   let lastScrollY = Math.max(0, window.scrollY);
+  let pillAnchorY = lastScrollY;
   let scrollTicking = false;
 
   const syncScrollUI = () => {
@@ -85,8 +261,9 @@
     const y = Math.max(0, window.scrollY);
     const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+    const pct = Math.round(ratio * 100);
 
-    // A. Adaptive Sticky Header (data-scrolled + mobile smart auto-hide)
+    // A. Sticky Header (scrolled frost + mobile auto-hide)
     if (siteHeader) {
       if (y > 16) {
         siteHeader.setAttribute("data-scrolled", "true");
@@ -106,7 +283,41 @@
       }
     }
 
-    // B. Floating Back to Top Button (> 360px + progress ring)
+    // B. Mobile Floating Pill Scroll-Shrink (> 18px safe threshold) & Home Section Sync
+    if (mobileDock && window.innerWidth < 768) {
+      const pillDelta = y - pillAnchorY;
+      const nearEdges = y <= 48 || (maxScroll > 0 && y >= maxScroll - 48);
+
+      if (nearEdges) {
+        mobileDock.classList.remove("is-compact");
+        pillAnchorY = y;
+      } else if (!prefersReducedMotion() && pillDelta > 18 && y > 72) {
+        mobileDock.classList.add("is-compact");
+        pillAnchorY = y;
+      } else if (pillDelta < -18) {
+        mobileDock.classList.remove("is-compact");
+        pillAnchorY = y;
+      }
+
+      if (!isArticlePage && daftarArtikelSection && document.activeElement !== searchInput) {
+        const rect = daftarArtikelSection.getBoundingClientRect();
+        const targetKey = rect.top <= window.innerHeight * 0.45 ? "topics" : "home";
+        const targetBtn = mobileDock.querySelector(`[data-dock-item="${targetKey}"]`);
+        if (targetBtn && targetBtn !== activeDockBtn) {
+          syncDockIndicator(targetBtn);
+        }
+      }
+    }
+
+    // C. Desktop & Tablet Floating Article Toolbar (>= 768px, shown after passing article header)
+    if (articleToolbar) {
+      const passedHeader = articleHeader
+        ? articleHeader.getBoundingClientRect().bottom < 64
+        : y > 260;
+      articleToolbar.classList.toggle("is-visible", passedHeader);
+    }
+
+    // D. Home Floating Back to Top Button (> 360px + SVG progress ring)
     if (backToTopBtn) {
       const showBackTop = y > 360;
       backToTopBtn.classList.toggle("is-visible", showBackTop);
@@ -120,7 +331,29 @@
       backToTopBtn.style.setProperty("--scroll-pct", (ratio * 100).toFixed(1));
     }
 
-    // C. Reading Progress Bar Fallback
+    // E. TOC Percentage & Active Heading Scroll-Spy
+    if (tocProgressEls.length > 0) {
+      const label = `${pct}%`;
+      tocProgressEls.forEach((el) => {
+        el.textContent = label;
+      });
+    }
+
+    if (articleHeadings.length > 0 && tocLinks.length > 0) {
+      let activeId = articleHeadings[0].id;
+      for (const h of articleHeadings) {
+        if (h.getBoundingClientRect().top <= 128) {
+          activeId = h.id;
+        } else {
+          break;
+        }
+      }
+      tocLinks.forEach((link) => {
+        link.classList.toggle("is-active", link.dataset.tocLink === activeId);
+      });
+    }
+
+    // F. Reading Progress Bar Fallback
     if (needsProgressFallback && progressBar) {
       progressBar.style.setProperty("--read-progress", ratio.toFixed(4));
     }
@@ -128,15 +361,22 @@
     lastScrollY = y;
   };
 
-  const onScrollOrResize = () => {
+  const onScroll = () => {
     if (!scrollTicking) {
       scrollTicking = true;
       window.requestAnimationFrame(syncScrollUI);
     }
   };
 
-  window.addEventListener("scroll", onScrollOrResize, { passive: true });
-  window.addEventListener("resize", onScrollOrResize, { passive: true });
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener(
+    "resize",
+    () => {
+      onScroll();
+      if (activeDockBtn) syncDockIndicator(activeDockBtn);
+    },
+    { passive: true },
+  );
   syncScrollUI();
 
   const scrollToTop = () => {
@@ -151,7 +391,9 @@
     btn.addEventListener("click", scrollToTop);
   });
 
-  // 4. Copy Article Link Micro-Interaction (icon link -> check + status toast)
+  // =========================================================================
+  // 7. Copy Article Link Micro-Interaction (icon link -> check + status toast)
+  // =========================================================================
   const copyButtons = Array.from(document.querySelectorAll("[data-copy-link]"));
   if (copyButtons.length > 0) {
     let copyResetTimer = null;
@@ -190,7 +432,9 @@
     });
   }
 
-  // 5. Mobile Thumb-Zone Bottom Dock Actions & Desktop "/" Search Shortcut
+  // =========================================================================
+  // 8. Mobile Pill Actions & Desktop "/" Search Shortcut
+  // =========================================================================
   const searchInput = document.querySelector("[data-search-input]");
   const searchWrap = document.querySelector("[data-search-wrap]");
   const chipsWrap = document.querySelector("[data-chips-wrap]");
@@ -254,7 +498,9 @@
     }
   }
 
-  // 6. Below-the-Fold Scroll Reveal (Progressive Enhancement via .js-reveal, once-only)
+  // =========================================================================
+  // 9. Below-the-Fold Scroll Reveal (Progressive Enhancement via .js-reveal)
+  // =========================================================================
   const revealCandidates = Array.from(
     document.querySelectorAll("[data-reveal], .prose .article-figure"),
   );
@@ -281,7 +527,6 @@
     );
 
     revealCandidates.forEach((el) => {
-      // Keep elements already visible near top of initial viewport instant to avoid LCP/above-fold flash
       const rect = el.getBoundingClientRect();
       if (rect.top < window.innerHeight * 0.45 && rect.bottom > 0) {
         return;
@@ -291,7 +536,9 @@
     });
   }
 
-  // 7. Home Page Instant Search, Category Filter & "Lihat lebih banyak"
+  // =========================================================================
+  // 10. Home Search, Category Filter & FLIP Grid Layout Animation
+  // =========================================================================
   const grid = document.querySelector("[data-posts-grid]");
   if (grid) {
     const cards = Array.from(grid.querySelectorAll("[data-post-card]"));
@@ -306,7 +553,17 @@
     let activeCategory = "all";
     let query = "";
 
-    const renderList = (animateFilter = false) => {
+    const renderList = (useFlip = false) => {
+      // 1. FIRST: record positions of currently visible cards before DOM filter
+      const firstRects = new Map();
+      if (useFlip && !prefersReducedMotion()) {
+        cards.forEach((card) => {
+          if (!card.hidden) {
+            firstRects.set(card, card.getBoundingClientRect());
+          }
+        });
+      }
+
       const q = query.trim().toLowerCase();
       if (searchWrap) searchWrap.classList.toggle("has-query", q.length > 0);
 
@@ -321,22 +578,59 @@
       const isFiltering = activeCategory !== "all" || q.length > 0;
       const limit = isFiltering ? matched.length : visibleLimit;
 
+      // 2. LAST: update DOM visibility
       cards.forEach((card) => {
         card.hidden = true;
-        card.classList.remove("is-filter-enter");
       });
 
+      const nowVisible = [];
       matched.forEach((card, idx) => {
         if (idx < limit) {
           card.hidden = false;
           card.classList.add("is-revealed");
-          if (animateFilter && !prefersReducedMotion()) {
-            card.style.setProperty("--stagger-index", String(Math.min(idx, 4)));
-            void card.offsetWidth;
-            card.classList.add("is-filter-enter");
-          }
+          nowVisible.push(card);
         }
       });
+
+      // 3. INVERT & PLAY: animate moved cards and newly entering cards at 60fps
+      if (useFlip && !prefersReducedMotion() && typeof Element.prototype.animate === "function") {
+        let enterStep = 0;
+        nowVisible.forEach((card) => {
+          const last = card.getBoundingClientRect();
+          const first = firstRects.get(card);
+          if (first) {
+            const dx = first.left - last.left;
+            const dy = first.top - last.top;
+            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+              card.animate(
+                [
+                  { transform: `translate3d(${dx}px, ${dy}px, 0)` },
+                  { transform: "translate3d(0, 0, 0)" },
+                ],
+                {
+                  duration: 260,
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                },
+              );
+            }
+          } else {
+            const delay = Math.min(enterStep, 4) * 35;
+            enterStep++;
+            card.animate(
+              [
+                { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.97)" },
+                { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+              ],
+              {
+                duration: 260,
+                delay,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                fill: "backwards",
+              },
+            );
+          }
+        });
+      }
 
       if (emptyState) emptyState.hidden = matched.length > 0;
       if (clearBtn) clearBtn.hidden = q.length === 0;

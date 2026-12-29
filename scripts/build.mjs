@@ -27,6 +27,10 @@ const ICONS = {
   check: `<svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
   home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>`,
   topics: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>`,
+  chevronDown: `<svg class="toc-mobile__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+  whatsapp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>`,
+  xBrand: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
 };
 
 export function escapeHtml(str = "") {
@@ -478,55 +482,104 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead
     </article>`;
 }
 
-function renderMobileDock({ homeUrl, activeNav, isArticle }) {
+function renderWordmark(blogName = "Boleh_Tahu") {
+  const raw = String(blogName || "Boleh_Tahu").trim();
+  if (!raw.includes("_")) {
+    return `<span class="brand__wordmark"><span class="brand__word">${escapeHtml(raw)}</span></span>`;
+  }
+  const parts = raw.split("_");
+  const htmlParts = parts.map((p) => `<span class="brand__word">${escapeHtml(p)}</span>`);
+  return `<span class="brand__wordmark">${htmlParts.join('<span class="brand__underscore" aria-hidden="true">_</span>')}</span>`;
+}
+
+function stripHtmlTags(html = "") {
+  return String(html)
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .trim();
+}
+
+function prepareArticleToc(rawHtml = "") {
+  const usedIds = new Map();
+  const toc = [];
+  const html = String(rawHtml).replace(/<h([23])\s+id="([^"]*)">([\s\S]*?)<\/h\1>/gi, (full, lvl, rawId, inner) => {
+    const level = Number(lvl);
+    const baseId = rawId || `bagian-${toc.length + 1}`;
+    const count = usedIds.get(baseId) || 0;
+    usedIds.set(baseId, count + 1);
+    const finalId = count === 0 ? baseId : `${baseId}-${count + 1}`;
+    const text = stripHtmlTags(inner);
+    if (text) {
+      toc.push({ level, id: finalId, text });
+    }
+    return `<h${level} id="${escapeHtml(finalId)}">${inner}</h${level}>`;
+  });
+  return { html, toc };
+}
+
+function renderMobileDock({ homeUrl, activeNav, isArticle, hasToc = false }) {
   if (isArticle) {
     return `
-  <nav class="mobile-dock" aria-label="Aksi cepat artikel">
-    <div class="mobile-dock__grid">
-      <a class="dock-btn" href="${escapeHtml(homeUrl)}">
+  <nav class="mobile-dock" data-mobile-dock aria-label="Aksi cepat artikel">
+    <div class="mobile-dock__track" data-dock-track>
+      <span class="dock-indicator" data-dock-indicator aria-hidden="true"></span>
+      <a class="dock-btn" href="${escapeHtml(homeUrl)}" data-dock-item="back">
         ${ICONS.arrowLeft}
-        <span>Kembali</span>
+        <span class="dock-btn__label">Kembali</span>
       </a>
-      <button class="dock-btn" type="button" data-copy-link aria-label="Salin tautan artikel">
+      ${
+        hasToc
+          ? `<button class="dock-btn" type="button" data-dock-item="toc" data-toc-toggle aria-expanded="false" aria-controls="toc-popover" aria-label="Buka daftar isi">
+              ${ICONS.list}
+              <span class="dock-btn__label">Daftar Isi</span>
+            </button>`
+          : ""
+      }
+      <button class="dock-btn" type="button" data-dock-item="copy" data-copy-link aria-label="Salin tautan artikel">
         <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
-        <span data-copy-label data-short-label="true">Salin</span>
+        <span class="dock-btn__label" data-copy-label data-short-label="true">Salin</span>
       </button>
-      <button class="dock-btn" type="button" data-theme-toggle aria-label="Ganti tema warna">
+      <button class="dock-btn" type="button" data-dock-item="theme" data-theme-toggle aria-label="Ganti tema warna">
         <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
-        <span>Tema</span>
+        <span class="dock-btn__label">Tema</span>
       </button>
-      <button class="dock-btn" type="button" data-scroll-top aria-label="Kembali ke atas halaman">
+      <button class="dock-btn" type="button" data-dock-item="top" data-scroll-top aria-label="Kembali ke atas halaman">
         ${ICONS.arrowUp}
-        <span>Ke Atas</span>
+        <span class="dock-btn__label">Atas</span>
       </button>
     </div>
   </nav>`;
   }
 
   return `
-  <nav class="mobile-dock" aria-label="Navigasi cepat beranda">
-    <div class="mobile-dock__grid">
-      <a class="dock-btn" href="${escapeHtml(homeUrl)}" ${activeNav === "home" ? 'aria-current="page"' : ""}>
+  <nav class="mobile-dock" data-mobile-dock aria-label="Navigasi cepat beranda">
+    <div class="mobile-dock__track" data-dock-track>
+      <span class="dock-indicator" data-dock-indicator aria-hidden="true"></span>
+      <a class="dock-btn" href="${escapeHtml(homeUrl)}" data-dock-item="home" ${activeNav === "home" ? 'aria-current="page"' : ""}>
         ${ICONS.home}
-        <span>Beranda</span>
+        <span class="dock-btn__label">Beranda</span>
       </a>
-      <button class="dock-btn" type="button" data-dock-search data-home-url="${escapeHtml(homeUrl)}">
+      <button class="dock-btn" type="button" data-dock-item="search" data-dock-search data-home-url="${escapeHtml(homeUrl)}">
         ${ICONS.searchDock}
-        <span>Cari</span>
+        <span class="dock-btn__label">Cari</span>
       </button>
-      <button class="dock-btn" type="button" data-dock-topics data-home-url="${escapeHtml(homeUrl)}">
+      <button class="dock-btn" type="button" data-dock-item="topics" data-dock-topics data-home-url="${escapeHtml(homeUrl)}">
         ${ICONS.topics}
-        <span>Topik</span>
+        <span class="dock-btn__label">Topik</span>
       </button>
-      <button class="dock-btn" type="button" data-theme-toggle aria-label="Ganti tema warna">
+      <button class="dock-btn" type="button" data-dock-item="theme" data-theme-toggle aria-label="Ganti tema warna">
         <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
-        <span>Tema</span>
+        <span class="dock-btn__label">Tema</span>
       </button>
     </div>
   </nav>`;
 }
 
-function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, settings, activeNav, isArticle = false, bodyHtml }) {
+function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, settings, activeNav, isArticle = false, hasToc = false, extraOverlayHtml = "", bodyHtml }) {
   const homeUrl = withBase("/", basePath) || "/";
   const avatarUrl = withBase(settings.avatar || "/uploads/avatar-boleh-tahu.jpg", basePath);
   const cssUrl = withBase("/styles.css", basePath);
@@ -545,7 +598,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#F8F9FA" />
+  <meta name="theme-color" content="${isArticle ? "#FFFFFF" : "#F8F9FA"}" />
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
@@ -570,7 +623,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   }
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
   <script>
     (() => {
       try {
@@ -578,7 +631,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
         if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
         const dark = t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
         const m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", dark ? "#000000" : "#F8F9FA");
+        if (m) m.setAttribute("content", dark ? "#000000" : "${isArticle ? "#FFFFFF" : "#F8F9FA"}");
       } catch {}
     })();
   </script>
@@ -587,16 +640,16 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   </script>
   <link rel="stylesheet" href="${escapeHtml(cssUrl)}" />
 </head>
-<body>
+<body class="${isArticle ? "page-article" : "page-home"}">
   <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
   ${isArticle ? `<div class="reading-progress" aria-hidden="true"><div class="reading-progress__bar" data-reading-progress></div></div>` : ""}
 
   <header class="site-header" data-site-header>
     <div class="container">
       <nav class="nav-bar" aria-label="Navigasi utama">
-        <a class="brand" href="${escapeHtml(homeUrl)}">
-          <img class="brand__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="32" height="32" />
-          <span>${escapeHtml(settings.blog_name)}</span>
+        <a class="brand" href="${escapeHtml(homeUrl)}" aria-label="${escapeHtml(settings.blog_name)}">
+          <img class="brand__avatar" src="${escapeHtml(avatarUrl)}" alt="" width="30" height="30" />
+          ${renderWordmark(settings.blog_name)}
         </a>
         <div class="nav-actions">
           <div class="nav-links">
@@ -635,14 +688,19 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
     </div>
   </footer>
 
-  ${renderMobileDock({ homeUrl, activeNav, isArticle })}
+  ${extraOverlayHtml}
+  ${renderMobileDock({ homeUrl, activeNav, isArticle, hasToc })}
 
-  <button class="back-to-top${isArticle ? " back-to-top--article" : ""}" type="button" data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas" tabindex="-1" aria-hidden="true">
-    <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
-      <circle cx="22" cy="22" r="20" pathLength="100" />
-    </svg>
-    <span class="back-to-top__arrow">${ICONS.arrowUp}</span>
-  </button>
+  ${
+    !isArticle
+      ? `<button class="back-to-top" type="button" data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas" tabindex="-1" aria-hidden="true">
+          <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="20" pathLength="100" />
+          </svg>
+          <span class="back-to-top__arrow">${ICONS.arrowUp}</span>
+        </button>`
+      : ""
+  }
 
   <div class="toast" role="status" aria-live="polite" aria-atomic="true" data-toast>
     <span class="toast__icon">${ICONS.check}</span>
@@ -938,52 +996,142 @@ export function buildSite(options = {}) {
   });
   fs.writeFileSync(path.join(distDir, "index.html"), indexHtml, "utf8");
 
-  // Render Each Article Page
+  // Render Each Article Page (Frameless Editorial Layout + Auto TOC + Floating Toolbar)
   const homeUrl = withBase("/", basePath) || "/";
   posts.forEach((post, idx) => {
     const prevPost = posts[idx + 1] || null;
     const nextPost = posts[idx - 1] || null;
     const coverUrl = post.cover ? withBase(post.cover, basePath) : "";
+    const { html: preparedHtml, toc } = prepareArticleToc(post.html);
+    const hasToc = toc.length > 0;
+    const postFullUrl = `${siteUrl}${withBase(`/posts/${post.slug}/`, basePath)}`;
+    const waShareUrl = `https://wa.me/?text=${encodeURIComponent(`${post.title} — ${postFullUrl}`)}`;
+    const xShareUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(postFullUrl)}`;
+
+    const tocLinksHtml = toc
+      .map(
+        (item) =>
+          `<li class="toc-list__item toc-list__item--h${item.level}"><a class="toc-list__link" href="#${escapeHtml(item.id)}" data-toc-link="${escapeHtml(item.id)}">${escapeHtml(item.text)}</a></li>`,
+      )
+      .join("");
+
+    const mobileTocHtml = hasToc
+      ? `
+            <details class="toc-mobile" data-toc-details>
+              <summary class="toc-mobile__summary">
+                <span class="toc-mobile__label">${ICONS.list}<span>Daftar Isi</span><span class="toc-mobile__count">${toc.length}</span></span>
+                ${ICONS.chevronDown}
+              </summary>
+              <ol class="toc-list toc-list--mobile">
+                ${tocLinksHtml}
+              </ol>
+            </details>`
+      : "";
+
+    const desktopTocHtml = hasToc
+      ? `
+          <aside class="toc-aside" aria-label="Daftar isi artikel">
+            <div class="toc-aside__sticky">
+              <div class="toc-aside__head">
+                <span class="toc-aside__title">Daftar Isi</span>
+                <span class="toc-aside__pct tabular" data-toc-progress>0%</span>
+              </div>
+              <ol class="toc-list toc-list--desktop">
+                ${tocLinksHtml}
+              </ol>
+            </div>
+          </aside>`
+      : "";
 
     const pagerHtml =
       prevPost || nextPost
         ? `
-        <nav class="post-pager" data-reveal aria-label="Navigasi antar artikel">
-          ${
-            prevPost
-              ? `<a class="pager-card" href="${escapeHtml(withBase(`/posts/${prevPost.slug}/`, basePath))}">
-                  <span class="pager-card__label">← Artikel sebelumnya</span>
-                  <span class="pager-card__title">${escapeHtml(prevPost.title)}</span>
-                </a>`
-              : `<div></div>`
-          }
-          ${
-            nextPost
-              ? `<a class="pager-card pager-card--next" href="${escapeHtml(withBase(`/posts/${nextPost.slug}/`, basePath))}">
-                  <span class="pager-card__label">Artikel berikutnya →</span>
-                  <span class="pager-card__title">${escapeHtml(nextPost.title)}</span>
-                </a>`
-              : ""
-          }
-        </nav>`
+            <nav class="post-pager" data-reveal aria-label="Navigasi antar artikel">
+              ${
+                prevPost
+                  ? `<a class="pager-link" href="${escapeHtml(withBase(`/posts/${prevPost.slug}/`, basePath))}">
+                      <span class="pager-link__label">← Artikel sebelumnya</span>
+                      <span class="pager-link__title">${escapeHtml(prevPost.title)}</span>
+                    </a>`
+                  : `<div></div>`
+              }
+              ${
+                nextPost
+                  ? `<a class="pager-link pager-link--next" href="${escapeHtml(withBase(`/posts/${nextPost.slug}/`, basePath))}">
+                      <span class="pager-link__label">Artikel berikutnya →</span>
+                      <span class="pager-link__title">${escapeHtml(nextPost.title)}</span>
+                    </a>`
+                  : ""
+              }
+            </nav>`
         : "";
 
-    const articleBody = `
-      <div class="container container--article">
-        <div class="article-nav-top">
-          <a class="back-link" href="${escapeHtml(homeUrl)}">${ICONS.arrowLeft}<span>Kembali ke Beranda</span></a>
-        </div>
+    const articleToolbarHtml = `
+  <aside class="article-toolbar" data-article-toolbar aria-label="Toolbar baca artikel">
+    ${
+      hasToc
+        ? `<button class="toolbar-btn" type="button" data-toc-toggle aria-expanded="false" aria-controls="toc-popover">
+            ${ICONS.list}
+            <span>Daftar Isi</span>
+          </button>
+          <span class="toolbar-sep" aria-hidden="true"></span>`
+        : ""
+    }
+    <button class="toolbar-btn" type="button" data-copy-link>
+      <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
+      <span data-copy-label>Salin Tautan</span>
+    </button>
+    <span class="toolbar-sep" aria-hidden="true"></span>
+    <button class="toolbar-btn toolbar-btn--icon" type="button" data-theme-toggle aria-label="Ganti tema warna" title="Ganti tema warna">
+      <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
+    </button>
+    <button class="toolbar-btn toolbar-btn--icon" type="button" data-scroll-top data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas">
+      ${ICONS.arrowUp}
+    </button>
+  </aside>
+  ${
+    hasToc
+      ? `<div class="toc-popover" id="toc-popover" data-toc-popover hidden role="dialog" aria-label="Daftar isi cepat">
+          <div class="toc-popover__head">
+            <span class="toc-popover__title">Daftar Isi <span class="toc-popover__pct tabular" data-toc-progress>0%</span></span>
+            <button class="toc-popover__close" type="button" data-toc-close aria-label="Tutup daftar isi">${ICONS.close}</button>
+          </div>
+          <ol class="toc-list toc-list--popover">
+            ${tocLinksHtml}
+          </ol>
+        </div>`
+      : ""
+  }`;
 
-        <article class="article-shell">
-          <header class="article-header">
-            <div class="article-meta-row">
-              <span class="article-category">${escapeHtml(post.category)}</span>
-              <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
-              <span aria-hidden="true">·</span>
-              <span>${post.readingMinutes} menit baca</span>
-            </div>
+    const articleBody = `
+      <div class="container container--article-layout${hasToc ? " container--has-toc" : ""}">
+        <article class="article-frameless">
+          <header class="article-header" data-article-header>
+            <nav class="article-breadcrumb" aria-label="Breadcrumb">
+              <a href="${escapeHtml(homeUrl)}">Beranda</a>
+              <span aria-hidden="true">/</span>
+              <a href="${escapeHtml(homeUrl)}#daftar-artikel">${escapeHtml(post.category)}</a>
+            </nav>
+
             <h1 class="article-title">${escapeHtml(post.title)}</h1>
             ${post.excerpt ? `<p class="article-excerpt">${escapeHtml(post.excerpt)}</p>` : ""}
+
+            <div class="article-byline">
+              <div class="article-byline__meta">
+                <img class="article-byline__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="32" height="32" />
+                <div class="article-byline__info">
+                  <span class="article-byline__author">${escapeHtml(settings.blog_name)}</span>
+                  <span class="article-byline__dot" aria-hidden="true">·</span>
+                  <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
+                  <span class="article-byline__dot" aria-hidden="true">·</span>
+                  <span>${post.readingMinutes} menit baca</span>
+                </div>
+              </div>
+              <button class="byline-share-btn" type="button" data-copy-link aria-label="Salin tautan artikel">
+                <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
+                <span data-copy-label data-short-label="true">Salin</span>
+              </button>
+            </div>
           </header>
 
           ${
@@ -995,26 +1143,48 @@ export function buildSite(options = {}) {
               : ""
           }
 
-          <div class="prose">
-            ${post.html}
-          </div>
+          <div class="article-body-grid${hasToc ? " article-body-grid--has-toc" : ""}">
+            <div class="article-main-col">
+              ${mobileTocHtml}
 
-          <div class="article-footer" data-reveal>
-            <div class="author-mini">
-              <img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="48" height="48" loading="lazy" />
-              <div>
-                <p class="author-mini__name">${escapeHtml(settings.blog_name)}</p>
-                <p class="author-mini__sub">${escapeHtml(settings.handle || "Penulis")}</p>
+              <div class="prose" data-article-prose>
+                ${preparedHtml}
               </div>
+
+              <footer class="article-closing" data-reveal>
+                <div class="share-strip" aria-label="Bagikan artikel">
+                  <span class="share-strip__label">Bagikan artikel</span>
+                  <div class="share-strip__actions">
+                    <button class="share-pill" type="button" data-copy-link>
+                      <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
+                      <span data-copy-label>Salin Tautan</span>
+                    </button>
+                    <a class="share-pill" href="${escapeHtml(waShareUrl)}" target="_blank" rel="noopener noreferrer">
+                      ${ICONS.whatsapp}
+                      <span>WhatsApp</span>
+                    </a>
+                    <a class="share-pill" href="${escapeHtml(xShareUrl)}" target="_blank" rel="noopener noreferrer">
+                      ${ICONS.xBrand}
+                      <span>Post di X</span>
+                    </a>
+                  </div>
+                </div>
+
+                <div class="author-strip">
+                  <img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="44" height="44" loading="lazy" />
+                  <div>
+                    <p class="author-strip__name">${escapeHtml(settings.blog_name)} ${settings.handle ? `<span class="author-strip__handle">${escapeHtml(settings.handle)}</span>` : ""}</p>
+                    <p class="author-strip__bio">${escapeHtml(settings.bio)}</p>
+                  </div>
+                </div>
+
+                ${pagerHtml}
+              </footer>
             </div>
-            <button class="copy-btn" type="button" data-copy-link>
-              <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
-              <span data-copy-label>Salin tautan</span>
-            </button>
+
+            ${desktopTocHtml}
           </div>
         </article>
-
-        ${pagerHtml}
       </div>`;
 
     const postDir = path.join(distDir, "posts", post.slug);
@@ -1031,6 +1201,8 @@ export function buildSite(options = {}) {
         settings,
         activeNav: "article",
         isArticle: true,
+        hasToc,
+        extraOverlayHtml: articleToolbarHtml,
         bodyHtml: articleBody,
       }),
       "utf8",
@@ -1049,7 +1221,7 @@ export function buildSite(options = {}) {
     activeNav: "",
     bodyHtml: `
       <div class="container container--article">
-        <section class="article-shell" style="text-align: center;">
+        <section class="not-found-box">
           <h1 class="article-title">404 — Halaman Tidak Ditemukan</h1>
           <p class="article-excerpt" style="margin-bottom: var(--space-6);">Artikel atau alamat yang kamu buka mungkin sudah dipindahkan atau belum terbit.</p>
           <a class="btn" href="${escapeHtml(homeUrl)}">Kembali ke Beranda</a>
