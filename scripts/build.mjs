@@ -1028,10 +1028,51 @@ export function buildSite(options = {}) {
             </details>`
       : "";
 
-    const desktopTocHtml = hasToc
+    const otherPosts = posts.filter((p) => p.slug !== post.slug);
+    const sameCatPosts = otherPosts.filter(
+      (p) => p.category.toLowerCase() === post.category.toLowerCase(),
+    );
+    const diffCatPosts = otherPosts
+      .filter((p) => p.category.toLowerCase() !== post.category.toLowerCase())
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || b.dateIso.localeCompare(a.dateIso));
+    const recommendedPosts = [...sameCatPosts, ...diffCatPosts].slice(0, 3);
+    const hasSidebar = recommendedPosts.length > 0 || hasToc;
+
+    const recommendedHtml =
+      recommendedPosts.length > 0
+        ? `
+            <section class="rec-card" aria-labelledby="judul-rekomendasi">
+              <h2 id="judul-rekomendasi" class="rec-card__heading">
+                <span class="section-mark" aria-hidden="true"></span>
+                <span>Artikel Rekomendasi</span>
+              </h2>
+              <div class="rec-list">
+                ${recommendedPosts
+                  .map((rec) => {
+                    const recUrl = withBase(`/posts/${rec.slug}/`, basePath);
+                    const recCover = rec.cover
+                      ? withBase(rec.cover, basePath)
+                      : withBase("/uploads/banner-boleh-tahu.jpg", basePath);
+                    return `
+                    <a class="rec-item" href="${escapeHtml(recUrl)}">
+                      <span class="rec-item__thumb">
+                        <img src="${escapeHtml(recCover)}" alt="${escapeHtml(rec.title)}" loading="lazy" decoding="async" />
+                      </span>
+                      <span class="rec-item__body">
+                        <span class="rec-item__cat">${escapeHtml(rec.category)}</span>
+                        <span class="rec-item__title">${escapeHtml(rec.title)}</span>
+                        <span class="rec-item__meta tabular">${rec.readingMinutes} menit baca</span>
+                      </span>
+                    </a>`;
+                  })
+                  .join("")}
+              </div>
+            </section>`
+        : "";
+
+    const stickyTocHtml = hasToc
       ? `
-          <aside class="toc-aside" aria-label="Daftar isi artikel">
-            <div class="toc-aside__sticky">
+            <div class="toc-sticky-wrap" aria-label="Daftar isi artikel">
               <div class="toc-aside__head">
                 <span class="toc-aside__title">Daftar Isi</span>
                 <span class="toc-aside__pct tabular" data-toc-progress>0%</span>
@@ -1039,8 +1080,15 @@ export function buildSite(options = {}) {
               <ol class="toc-list toc-list--desktop">
                 ${tocLinksHtml}
               </ol>
-            </div>
-          </aside>`
+            </div>`
+      : "";
+
+    const articleSidebarHtml = hasSidebar
+      ? `
+            <aside class="article-sidebar" aria-label="Artikel rekomendasi dan daftar isi">
+              ${recommendedHtml}
+              ${stickyTocHtml}
+            </aside>`
       : "";
 
     const pagerHtml =
@@ -1104,47 +1152,47 @@ export function buildSite(options = {}) {
   }`;
 
     const articleBody = `
-      <div class="container container--article-layout${hasToc ? " container--has-toc" : ""}">
+      <div class="container container--article-layout${hasSidebar ? " container--has-sidebar" : ""}">
         <article class="article-frameless">
-          <header class="article-header" data-article-header>
-            <nav class="article-breadcrumb" aria-label="Breadcrumb">
-              <a href="${escapeHtml(homeUrl)}">Beranda</a>
-              <span aria-hidden="true">/</span>
-              <a href="${escapeHtml(homeUrl)}#daftar-artikel">${escapeHtml(post.category)}</a>
-            </nav>
-
-            <h1 class="article-title">${escapeHtml(post.title)}</h1>
-            ${post.excerpt ? `<p class="article-excerpt">${escapeHtml(post.excerpt)}</p>` : ""}
-
-            <div class="article-byline">
-              <div class="article-byline__meta">
-                <img class="article-byline__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="32" height="32" />
-                <div class="article-byline__info">
-                  <span class="article-byline__author">${escapeHtml(settings.blog_name)}</span>
-                  <span class="article-byline__dot" aria-hidden="true">·</span>
-                  <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
-                  <span class="article-byline__dot" aria-hidden="true">·</span>
-                  <span>${post.readingMinutes} menit baca</span>
-                </div>
-              </div>
-              <button class="byline-share-btn" type="button" data-copy-link aria-label="Salin tautan artikel">
-                <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
-                <span data-copy-label data-short-label="true">Salin</span>
-              </button>
-            </div>
-          </header>
-
-          ${
-            coverUrl
-              ? `<figure class="article-cover">
-                  <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" />
-                  ${post.coverCaption ? `<figcaption>${escapeHtml(post.coverCaption)}</figcaption>` : ""}
-                </figure>`
-              : ""
-          }
-
-          <div class="article-body-grid${hasToc ? " article-body-grid--has-toc" : ""}">
+          <div class="article-body-grid${hasSidebar ? " article-body-grid--has-sidebar" : ""}">
             <div class="article-main-col">
+              <header class="article-header" data-article-header>
+                <nav class="article-breadcrumb" aria-label="Breadcrumb">
+                  <a href="${escapeHtml(homeUrl)}">Beranda</a>
+                  <span aria-hidden="true">/</span>
+                  <a href="${escapeHtml(homeUrl)}#daftar-artikel">${escapeHtml(post.category)}</a>
+                </nav>
+
+                <h1 class="article-title">${escapeHtml(post.title)}</h1>
+                ${post.excerpt ? `<p class="article-excerpt">${escapeHtml(post.excerpt)}</p>` : ""}
+
+                <div class="article-byline">
+                  <div class="article-byline__meta">
+                    <img class="article-byline__avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="32" height="32" />
+                    <div class="article-byline__info">
+                      <span class="article-byline__author">${escapeHtml(settings.blog_name)}</span>
+                      <span class="article-byline__dot" aria-hidden="true">·</span>
+                      <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
+                      <span class="article-byline__dot" aria-hidden="true">·</span>
+                      <span>${post.readingMinutes} menit baca</span>
+                    </div>
+                  </div>
+                  <button class="byline-share-btn" type="button" data-copy-link aria-label="Salin tautan artikel">
+                    <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
+                    <span data-copy-label data-short-label="true">Salin</span>
+                  </button>
+                </div>
+              </header>
+
+              ${
+                coverUrl
+                  ? `<figure class="article-cover">
+                      <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" />
+                      ${post.coverCaption ? `<figcaption>${escapeHtml(post.coverCaption)}</figcaption>` : ""}
+                    </figure>`
+                  : ""
+              }
+
               ${mobileTocHtml}
 
               <div class="prose" data-article-prose>
@@ -1182,7 +1230,7 @@ export function buildSite(options = {}) {
               </footer>
             </div>
 
-            ${desktopTocHtml}
+            ${articleSidebarHtml}
           </div>
         </article>
       </div>`;

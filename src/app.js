@@ -11,6 +11,11 @@
   const prefersReducedMotion = () => reducedMotionQuery.matches;
   const scrollBehavior = () => (prefersReducedMotion() ? "auto" : "smooth");
 
+  // Shared search & filter DOM references hoisted before scroll/dock controllers (prevents TDZ on < 768px)
+  const searchInput = document.querySelector("[data-search-input]");
+  const searchWrap = document.querySelector("[data-search-wrap]");
+  const chipsWrap = document.querySelector("[data-chips-wrap]");
+
   // =========================================================================
   // 1. Light / Dark Mode + View Transitions Circular Reveal
   // =========================================================================
@@ -111,7 +116,7 @@
   // 2. Media Shimmer Skeleton Loading Transition (Zero Text Blocking)
   // =========================================================================
   const mediaContainers = Array.from(
-    document.querySelectorAll(".post-card__media, .article-cover, .article-figure"),
+    document.querySelectorAll(".post-card__media, .article-cover, .article-figure, .rec-item__thumb"),
   );
   mediaContainers.forEach((container) => {
     const img = container.querySelector("img");
@@ -156,6 +161,7 @@
   let activeDockBtn =
     (mobileDock && mobileDock.querySelector('.dock-btn[aria-current="page"]')) || dockItems[0] || null;
   let morphRafId = 0;
+  let dockNavLockUntil = 0;
 
   const syncDockIndicator = (targetBtn, instant = false) => {
     if (!mobileDock || !dockIndicator || !targetBtn) return;
@@ -223,6 +229,7 @@
   dockItems.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!btn.hasAttribute("data-theme-toggle")) {
+        dockNavLockUntil = performance.now() + 600;
         syncDockIndicator(btn, false);
       }
     });
@@ -346,7 +353,12 @@
         pillAnchorY = y;
       }
 
-      if (!isArticlePage && daftarArtikelSection && document.activeElement !== searchInput) {
+      if (
+        !isArticlePage &&
+        daftarArtikelSection &&
+        document.activeElement !== searchInput &&
+        performance.now() > dockNavLockUntil
+      ) {
         const rect = daftarArtikelSection.getBoundingClientRect();
         const targetKey = rect.top <= window.innerHeight * 0.45 ? "topics" : "home";
         const targetBtn = mobileDock.querySelector(`[data-dock-item="${targetKey}"]`);
@@ -482,14 +494,11 @@
   // =========================================================================
   // 8. Mobile Pill Actions & Desktop "/" Search Shortcut
   // =========================================================================
-  const searchInput = document.querySelector("[data-search-input]");
-  const searchWrap = document.querySelector("[data-search-wrap]");
-  const chipsWrap = document.querySelector("[data-chips-wrap]");
-
   const focusSearchSmooth = () => {
     if (!searchInput) return false;
-    searchInput.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    setDockCompact(false);
     searchInput.focus({ preventScroll: true });
+    searchInput.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     return true;
   };
 

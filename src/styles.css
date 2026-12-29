@@ -36,7 +36,7 @@
   /* Layout & Radii */
   --container-max: 1200px;
   --article-max: 760px;
-  --article-toc-max: 1060px;
+  --article-toc-max: 1080px;
   --prose-measure: 68ch;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -308,6 +308,7 @@ summary,
 .share-pill,
 .byline-share-btn,
 .pager-link,
+.rec-item,
 .icon-btn,
 .copy-btn,
 .back-to-top {
@@ -417,7 +418,7 @@ time,
 }
 
 @media (min-width: 1024px) {
-  .container--article-layout.container--has-toc {
+  .container--article-layout.container--has-sidebar {
     max-width: var(--article-toc-max);
   }
 }
@@ -2023,25 +2024,155 @@ main {
   color: var(--text-tertiary);
 }
 
-/* Article 2-Column Reading Grid (Main 68ch + Desktop Sticky TOC) */
+/* Article 2-Column Reading Grid (Main 68ch + Desktop Top-Aligned Sidebar) */
 .article-body-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
-  align-items: start;
 }
 
 @media (min-width: 1024px) {
-  .article-body-grid--has-toc {
-    grid-template-columns: minmax(0, var(--prose-measure)) 248px;
+  .article-body-grid--has-sidebar {
+    grid-template-columns: minmax(0, var(--prose-measure)) 288px;
     justify-content: space-between;
     gap: var(--space-10);
+    align-items: stretch;
   }
 }
 
 .article-main-col {
   min-width: 0;
   max-width: var(--prose-measure);
+}
+
+.article-sidebar {
+  min-width: 0;
+}
+
+/* Recommended Articles Card (Top of Desktop Sidebar, Bottom of Mobile/Tablet Article) */
+.rec-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .rec-card {
+    margin-bottom: var(--space-6);
+  }
+}
+
+.rec-card__heading {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.rec-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .rec-list {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+}
+
+.rec-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2);
+  margin-inline: calc(var(--space-2) * -1);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  transform-origin: center center;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+              transform var(--dur-fast) var(--ease-press);
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .rec-item {
+    margin-inline: 0;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rec-item:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .rec-item:hover .rec-item__title {
+    color: var(--accent-primary);
+  }
+}
+
+.rec-item:active {
+  transform: scale(0.98);
+}
+
+.rec-item__thumb {
+  width: 64px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-media);
+  display: block;
+  flex-shrink: 0;
+}
+
+.rec-item__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rec-item__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rec-item__cat {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.rec-item__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.rec-item__meta {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
 }
 
 /* Collapsible Mobile & Tablet TOC (< 1024px) */
@@ -2116,16 +2247,16 @@ main {
   transform: rotate(180deg);
 }
 
-/* Desktop Sticky Right TOC (>= 1024px) */
-.toc-aside {
+/* Desktop Sticky Right TOC Wrapper (>= 1024px, sits below Recommended Card) */
+.toc-sticky-wrap {
   display: none;
 }
 
 @media (min-width: 1024px) {
-  .toc-aside {
+  .toc-sticky-wrap {
     display: block;
     position: sticky;
-    top: 92px;
+    top: 88px;
   }
 }
 
