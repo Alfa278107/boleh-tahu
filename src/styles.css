@@ -1872,6 +1872,18 @@ main {
   margin: 0 0 var(--space-5);
 }
 
+.prose :is(p, li) {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.prose :is(blockquote, figcaption, table, pre) :is(p, li) {
+  text-align: left;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
 .prose a {
   position: relative;
   color: var(--accent-primary);
