@@ -50,7 +50,7 @@ Beberapa pengaturan kecil yang efeknya langsung terasa:
 
 Efek transparansi, bayangan jendela, dan animasi transisi memang terlihat manis, tetapi cukup menguras tenaga kartu grafis terintegrasi (*integrated graphics*) di laptop spesifikasi standar.
 
-- **Kurangi animasi:** Buka **Settings**, pilih **Accessibility**, masuk ke **Visual effects**, lalu matikan **Transparency effects** dan **Animation effects**. Tampilan mungkin sedikit lebih sederhana, tetapi perpindahan antarjendela terasa jauh lebih instan.
+- **Kurangi animasi:** Buka **Settings**, pilih **Accessibility**, masuk ke **Visual effects**, lalu matikan **Transparency effects** dan **Animation effects**. Tampilan mungkin sedikit lebih sederhana, tetapi perpindahan antar jendela terasa jauh lebih instan.
 - **Bersihkan *bloatware*:** Masuk ke menu **Installed apps**, lalu *uninstall* aplikasi bawaan pabrik atau program uji coba yang tidak pernah kamu sentuh.
 - **Nyalakan Storage Sense:** Di menu **System** lalu **Storage**, aktifkan **Storage Sense** agar file sementara (*temporary files*) dan isi *Recycle Bin* dibersihkan otomatis secara berkala. Usahakan selalu menyisakan minimal 15%–20% ruang kosong di partisi sistem (`C:`) supaya kinerja penyimpanan tidak melambat.
 
