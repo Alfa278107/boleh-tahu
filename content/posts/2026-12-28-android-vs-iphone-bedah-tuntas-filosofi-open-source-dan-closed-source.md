@@ -12,7 +12,7 @@ excerpt: >-
 cover: /uploads/Android-vs-iOS.jpg
 cover_caption: android vs ios
 ---
-Pernah kepikiran kenapa HP Android punya puluhan merek dengan tampilan, fitur, dan harga yang sangat beragam—mulai dari sejutaan sampai puluhan juta—sementara iPhone hanya dibuat oleh satu perusahaan dengan tampilan yang nyaris selalu seragam?
+Pernah kepikiran kenapa HP Android punya puluhan merek dengan tampilan, fitur, dan harga yang sangat beragam mulai dari sejutaan sampai puluhan juta sementara iPhone hanya dibuat oleh satu perusahaan dengan tampilan yang nyaris selalu seragam?
 
 Jawabannya bukan sekadar soal strategi bisnis atau harga jual. Akar perbedaannya terletak pada fondasi kode pemrogramannya: **Open Source** dan **Closed Source**. Di artikel ini, kita akan membedah konsep tersebut lebih dalam daripada versi video singkatnya, termasuk satu fakta teknis tentang Android yang sering bikin banyak orang salah paham.
 
@@ -57,6 +57,4 @@ Perbedaan cara kerja dua sistem ini tidak berhenti di soal tampilan atau kebebas
 
 Lanjut ke Pembahasan Berikutnya
 
-Pernah bertanya-tanya kenapa HP Android sekarang rata-rata butuh RAM 8 GB hingga 12 GB supaya terasa lega, sedangkan iPhone bisa tetap berjalan mulus dengan RAM 4 GB atau 6 GB saja? Ikuti pembahasan lengkapnya di seri lanjutan **Boleh\_Tahu**:
-
-[YouTube Boleh\_Tahu](https://www.blogger.com/u/1/blog/post/edit/738269700562982436/2165326852163097995#) [Instagram @bolehtahu\_](https://www.blogger.com/u/1/blog/post/edit/738269700562982436/2165326852163097995#)
+Pernah bertanya-tanya kenapa HP Android sekarang rata-rata butuh RAM 8 GB hingga 12 GB supaya terasa lega, sedangkan iPhone bisa tetap berjalan mulus dengan RAM 4 GB atau 6 GB saja? Ikuti pembahasan lengkapnya di seri lanjutan **Boleh\_Tahu**.
