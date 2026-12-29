@@ -77,6 +77,14 @@ try {
   const robotsTxt = fs.readFileSync(path.join(tmpDist, "robots.txt"), "utf8");
   assert.match(robotsTxt, /Allow: \//);
   assert.match(robotsTxt, /Sitemap: https:\/\/bolehtahu\.my\.id\/sitemap\.xml/);
+  assert.match(indexHtml, /href="\/favicon\.ico"/);
+  assert.match(indexHtml, /href="\/favicon-48x48\.png"/);
+  assert.match(indexHtml, /href="\/favicon-96x96\.png"/);
+  assert.match(indexHtml, /href="\/apple-touch-icon\.png"/);
+  assert.match(indexHtml, /"@type":"WebSite","name":"Boleh_Tahu","url":"https:\/\/bolehtahu\.my\.id\/"/);
+  for (const iconFile of ["favicon.ico", "favicon-48x48.png", "favicon-96x96.png", "apple-touch-icon.png"]) {
+    assert.ok(fs.existsSync(path.join(tmpDist, iconFile)), `Missing ${iconFile}`);
+  }
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
 } finally {

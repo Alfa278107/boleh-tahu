@@ -554,7 +554,20 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   <meta property="og:description" content="${escapeHtml(desc)}" />
   <meta property="og:type" content="${isArticle ? "article" : "website"}" />
   ${absoluteOgImage ? `<meta property="og:image" content="${escapeHtml(absoluteOgImage)}" />` : ""}
-  <link rel="icon" type="image/jpeg" href="${escapeHtml(avatarUrl)}" />
+  <link rel="icon" href="${escapeHtml(withBase("/favicon.ico", basePath))}" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="${escapeHtml(withBase("/favicon-48x48.png", basePath))}" />
+  <link rel="icon" type="image/png" sizes="96x96" href="${escapeHtml(withBase("/favicon-96x96.png", basePath))}" />
+  <link rel="apple-touch-icon" sizes="180x180" href="${escapeHtml(withBase("/apple-touch-icon.png", basePath))}" />
+  ${
+    activeNav === "home"
+      ? `<script type="application/ld+json">${JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: settings.blog_name,
+          url: `${cleanSiteUrl}/`,
+        }).replaceAll("<", "\\u003c")}</script>`
+      : ""
+  }
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -736,9 +749,15 @@ export function buildSite(options = {}) {
     fs.copyFileSync(adsTxtPath, path.join(distDir, "ads.txt"));
   }
 
-  // Copy static styles, script, and uploads
+  // Copy static styles, script, favicons, and uploads
   fs.copyFileSync(path.join(rootDir, "src", "styles.css"), path.join(distDir, "styles.css"));
   fs.copyFileSync(path.join(rootDir, "src", "app.js"), path.join(distDir, "app.js"));
+  for (const iconFile of ["favicon.ico", "favicon-48x48.png", "favicon-96x96.png", "apple-touch-icon.png"]) {
+    const iconSrc = path.join(rootDir, "src", iconFile);
+    if (fs.existsSync(iconSrc)) {
+      fs.copyFileSync(iconSrc, path.join(distDir, iconFile));
+    }
+  }
   copyDirRecursive(path.join(rootDir, "content", "uploads"), path.join(distDir, "uploads"));
 
   // Render Home Page
