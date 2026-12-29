@@ -2,7 +2,7 @@
 title: Cara Bikin Laptop Lemot Terasa Kencang Lagi Tanpa Ganti Perangkat
 date: 2026-12-29
 draft: false
-featured: false
+featured: true
 order: 1
 category: Gadget & Internet
 excerpt: >-
