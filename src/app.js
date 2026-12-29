@@ -11,6 +11,8 @@
   const getSystemTheme = () =>
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
+  const THEME_COLORS = { light: "#F8F9FA", dark: "#000000" };
+
   const applyTheme = (theme) => {
     root.dataset.theme = theme;
     const nextLabel = theme === "dark" ? "Ganti ke Light Mode" : "Ganti ke Dark Mode";
@@ -18,6 +20,13 @@
       btn.setAttribute("aria-label", nextLabel);
       btn.setAttribute("title", nextLabel);
     });
+    let metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) {
+      metaTheme = document.createElement("meta");
+      metaTheme.setAttribute("name", "theme-color");
+      document.head.appendChild(metaTheme);
+    }
+    metaTheme.setAttribute("content", theme === "dark" ? THEME_COLORS.dark : THEME_COLORS.light);
   };
 
   const savedTheme = (() => {

@@ -545,6 +545,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F8F9FA" />
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
@@ -562,6 +563,9 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
       try {
         const t = localStorage.getItem("boleh-tahu-theme");
         if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+        const dark = t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        const m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", dark ? "#000000" : "#F8F9FA");
       } catch {}
     })();
   </script>
