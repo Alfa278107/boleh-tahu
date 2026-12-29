@@ -455,7 +455,7 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead
   const leadClass = isLead ? " post-card--lead" : "";
 
   return `
-    <article class="post-card${leadClass}" data-post-card data-reveal data-category="${escapeHtml(post.category.toLowerCase())}" data-search="${escapeHtml(searchBlob)}" style="--stagger-index: ${Math.min(index, 5)}">
+    <article class="post-card${leadClass}" data-post-card data-reveal data-category="${escapeHtml(post.category.toLowerCase())}" data-search="${escapeHtml(searchBlob)}" style="--stagger-index: ${Math.min(index, 4)}">
       <div class="post-card__media">
         <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />
         <div class="post-card__badges">
@@ -578,7 +578,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
   ${isArticle ? `<div class="reading-progress" aria-hidden="true"><div class="reading-progress__bar" data-reading-progress></div></div>` : ""}
 
-  <header class="site-header">
+  <header class="site-header" data-site-header>
     <div class="container">
       <nav class="nav-bar" aria-label="Navigasi utama">
         <a class="brand" href="${escapeHtml(homeUrl)}">
@@ -605,7 +605,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
     ${bodyHtml}
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" data-reveal>
     <div class="container">
       <div class="footer-panel">
         <div class="footer-brand">
@@ -623,6 +623,13 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   </footer>
 
   ${renderMobileDock({ homeUrl, activeNav, isArticle })}
+
+  <button class="back-to-top${isArticle ? " back-to-top--article" : ""}" type="button" data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas" tabindex="-1" aria-hidden="true">
+    <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" pathLength="100" />
+    </svg>
+    <span class="back-to-top__arrow">${ICONS.arrowUp}</span>
+  </button>
 
   <div class="toast" role="status" aria-live="polite" aria-atomic="true" data-toast>
     <span class="toast__icon">${ICONS.check}</span>
@@ -767,7 +774,7 @@ export function buildSite(options = {}) {
 
   const homeBody = `
     <div class="container">
-      <section class="masthead" data-reveal aria-label="Masthead publikasi">
+      <section class="masthead" aria-label="Masthead publikasi">
         <div class="masthead__lead">
           <img class="masthead__avatar" src="${escapeHtml(avatarUrl)}" alt="Logo ${escapeHtml(settings.blog_name)}" width="64" height="64" />
           <div class="masthead__content">
@@ -796,12 +803,12 @@ export function buildSite(options = {}) {
           ${featuredSectionHtml}
 
           <section id="daftar-artikel" aria-labelledby="judul-semua-artikel">
-            <div class="section-head">
+            <div class="section-head" data-reveal>
               <h2 id="judul-semua-artikel" class="section-title">Semua Artikel</h2>
               <span class="section-count" data-posts-count aria-live="polite">${posts.length} artikel</span>
             </div>
 
-            <div class="filter-bar">
+            <div class="filter-bar" data-reveal>
               <div class="search-wrap" data-search-wrap>
                 ${ICONS.search}
                 <label class="sr-only" for="cari-artikel">Cari artikel</label>
@@ -922,7 +929,7 @@ export function buildSite(options = {}) {
     const pagerHtml =
       prevPost || nextPost
         ? `
-        <nav class="post-pager" aria-label="Navigasi antar artikel">
+        <nav class="post-pager" data-reveal aria-label="Navigasi antar artikel">
           ${
             prevPost
               ? `<a class="pager-card" href="${escapeHtml(withBase(`/posts/${prevPost.slug}/`, basePath))}">
@@ -948,7 +955,7 @@ export function buildSite(options = {}) {
           <a class="back-link" href="${escapeHtml(homeUrl)}">${ICONS.arrowLeft}<span>Kembali ke Beranda</span></a>
         </div>
 
-        <article class="article-shell" data-reveal>
+        <article class="article-shell">
           <header class="article-header">
             <div class="article-meta-row">
               <span class="article-category">${escapeHtml(post.category)}</span>
@@ -973,7 +980,7 @@ export function buildSite(options = {}) {
             ${post.html}
           </div>
 
-          <div class="article-footer">
+          <div class="article-footer" data-reveal>
             <div class="author-mini">
               <img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="48" height="48" loading="lazy" />
               <div>

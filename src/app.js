@@ -1,17 +1,16 @@
 (() => {
   const root = document.documentElement;
   const THEME_KEY = "boleh-tahu-theme";
+  const THEME_COLORS = { light: "#F8F9FA", dark: "#000000" };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const prefersReducedMotion = () => reducedMotionQuery.matches;
   const scrollBehavior = () => (prefersReducedMotion() ? "auto" : "smooth");
 
-  // 1. Light / Dark Mode Toggle (syncs header + mobile thumb-zone dock buttons)
+  // 1. Light / Dark Mode Toggle (syncs header + mobile thumb-zone dock + meta theme-color)
   const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
   const getSystemTheme = () =>
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-
-  const THEME_COLORS = { light: "#F8F9FA", dark: "#000000" };
 
   const applyTheme = (theme) => {
     root.dataset.theme = theme;
@@ -72,18 +71,85 @@
     }, 2000);
   };
 
-  // 3. Reading Progress Bar fallback (when CSS animation-timeline: scroll() is unsupported)
+  // 3. Unified Passive Scroll Controller (Sticky Header + Back to Top + Reading Progress Fallback)
+  const siteHeader = document.querySelector("[data-site-header]") || document.querySelector(".site-header");
+  const backToTopBtn = document.querySelector("[data-back-to-top]");
   const progressBar = document.querySelector("[data-reading-progress]");
-  if (progressBar && !CSS.supports("animation-timeline", "scroll()")) {
-    const updateProgress = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+  const needsProgressFallback = Boolean(progressBar && !CSS.supports("animation-timeline", "scroll()"));
+
+  let lastScrollY = Math.max(0, window.scrollY);
+  let scrollTicking = false;
+
+  const syncScrollUI = () => {
+    scrollTicking = false;
+    const y = Math.max(0, window.scrollY);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0;
+
+    // A. Adaptive Sticky Header (data-scrolled + mobile smart auto-hide)
+    if (siteHeader) {
+      if (y > 16) {
+        siteHeader.setAttribute("data-scrolled", "true");
+      } else {
+        siteHeader.removeAttribute("data-scrolled");
+      }
+
+      const delta = y - lastScrollY;
+      if (window.innerWidth < 768 && !prefersReducedMotion()) {
+        if (y > 120 && delta > 6) {
+          siteHeader.setAttribute("data-header-hidden", "true");
+        } else if (delta < -4 || y <= 120) {
+          siteHeader.removeAttribute("data-header-hidden");
+        }
+      } else {
+        siteHeader.removeAttribute("data-header-hidden");
+      }
+    }
+
+    // B. Floating Back to Top Button (> 360px + progress ring)
+    if (backToTopBtn) {
+      const showBackTop = y > 360;
+      backToTopBtn.classList.toggle("is-visible", showBackTop);
+      if (showBackTop) {
+        backToTopBtn.removeAttribute("tabindex");
+        backToTopBtn.removeAttribute("aria-hidden");
+      } else {
+        backToTopBtn.setAttribute("tabindex", "-1");
+        backToTopBtn.setAttribute("aria-hidden", "true");
+      }
+      backToTopBtn.style.setProperty("--scroll-pct", (ratio * 100).toFixed(1));
+    }
+
+    // C. Reading Progress Bar Fallback
+    if (needsProgressFallback && progressBar) {
       progressBar.style.setProperty("--read-progress", ratio.toFixed(4));
-    };
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress, { passive: true });
-    updateProgress();
+    }
+
+    lastScrollY = y;
+  };
+
+  const onScrollOrResize = () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      window.requestAnimationFrame(syncScrollUI);
+    }
+  };
+
+  window.addEventListener("scroll", onScrollOrResize, { passive: true });
+  window.addEventListener("resize", onScrollOrResize, { passive: true });
+  syncScrollUI();
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  };
+
+  if (backToTopBtn) {
+    backToTopBtn.addEventListener("click", scrollToTop);
   }
+
+  document.querySelectorAll("[data-scroll-top]").forEach((btn) => {
+    btn.addEventListener("click", scrollToTop);
+  });
 
   // 4. Copy Article Link Micro-Interaction (icon link -> check + status toast)
   const copyButtons = Array.from(document.querySelectorAll("[data-copy-link]"));
@@ -149,7 +215,7 @@
     btn.addEventListener("click", () => {
       const target = document.getElementById("filter-kategori") || document.getElementById("daftar-artikel");
       if (target) {
-        target.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+        target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       } else {
         const homeUrl = btn.dataset.homeUrl || "/";
         window.location.href = `${homeUrl}#daftar-artikel`;
@@ -157,18 +223,10 @@
     });
   });
 
-  document.querySelectorAll("[data-scroll-top]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: scrollBehavior() });
-    });
-  });
-
-  // If navigated directly to #cari-artikel from another page, focus search input
   if (window.location.hash === "#cari-artikel" && searchInput) {
     requestAnimationFrame(() => searchInput.focus());
   }
 
-  // Desktop keyboard shortcut "/" to focus search input
   if (searchInput) {
     document.addEventListener("keydown", (event) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -183,7 +241,6 @@
     });
   }
 
-  // Mobile category chips right edge-fade state
   if (chipsWrap) {
     const scroller = chipsWrap.querySelector(".category-chips");
     if (scroller) {
@@ -197,26 +254,41 @@
     }
   }
 
-  // 6. Stagger Reveal via IntersectionObserver (capped to 6 steps * 45ms)
-  const revealItems = Array.from(document.querySelectorAll("[data-reveal]"));
-  if (revealItems.length > 0 && "IntersectionObserver" in window && !prefersReducedMotion()) {
-    revealItems.forEach((el) => el.classList.add("reveal-pending"));
+  // 6. Below-the-Fold Scroll Reveal (Progressive Enhancement via .js-reveal, once-only)
+  const revealCandidates = Array.from(
+    document.querySelectorAll("[data-reveal], .prose .article-figure"),
+  );
+  if (revealCandidates.length > 0 && "IntersectionObserver" in window && !prefersReducedMotion()) {
+    root.classList.add("js-reveal");
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entering = entries.filter((entry) => entry.isIntersecting);
-        entering.forEach((entry, batchIdx) => {
+        let cardStep = 0;
+        entering.forEach((entry) => {
           const el = entry.target;
-          el.style.setProperty("--stagger-index", String(Math.min(batchIdx, 5)));
-          el.classList.remove("reveal-pending");
-          el.classList.add("reveal-in");
+          if (el.matches("[data-post-card]")) {
+            el.style.setProperty("--stagger-index", String(Math.min(cardStep, 4)));
+            cardStep++;
+          } else {
+            el.style.setProperty("--stagger-index", "0");
+          }
+          el.classList.add("is-revealed");
           observer.unobserve(el);
         });
       },
-      { threshold: 0.06, rootMargin: "0px 0px -20px 0px" },
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" },
     );
 
-    revealItems.forEach((el) => observer.observe(el));
+    revealCandidates.forEach((el) => {
+      // Keep elements already visible near top of initial viewport instant to avoid LCP/above-fold flash
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.45 && rect.bottom > 0) {
+        return;
+      }
+      el.classList.add("reveal-item");
+      observer.observe(el);
+    });
   }
 
   // 7. Home Page Instant Search, Category Filter & "Lihat lebih banyak"
@@ -257,10 +329,9 @@
       matched.forEach((card, idx) => {
         if (idx < limit) {
           card.hidden = false;
-          card.classList.remove("reveal-pending");
+          card.classList.add("is-revealed");
           if (animateFilter && !prefersReducedMotion()) {
-            card.style.setProperty("--stagger-index", String(Math.min(idx, 5)));
-            // Trigger clean CSS re-entrance without layout flicker
+            card.style.setProperty("--stagger-index", String(Math.min(idx, 4)));
             void card.offsetWidth;
             card.classList.add("is-filter-enter");
           }
