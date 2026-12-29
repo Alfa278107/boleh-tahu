@@ -3,7 +3,7 @@ title: "Android vs iPhone: Bedah Tuntas Filosofi Open Source dan Closed Source"
 date: 2026-12-28
 draft: false
 featured: true
-order: 10
+order: 1
 category: Teknologi
 excerpt: >-
   Android dan iPhone keduanya merupakan perangkat smartphone, tapi apa bedanya
