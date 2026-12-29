@@ -17,6 +17,8 @@ Laptop mulai terasa lambat saat baru dinyalakan, *browser* sering macet cuma kar
 
 Yang sebenarnya terjadi adalah aplikasi dan sistem operasi modern semakin rakus sumber daya, sementara tumpukan program latar belakang dan panas berlebih pelan-pelan mencekik performa perangkatmu. Kabar baiknya, kamu bisa membuat laptop spesifikasi standar terasa jauh lebih ringan lagi tanpa keluar biaya—cukup lewat beberapa langkah pembenahan sistem berikut ini.
 
+![](/uploads/how-to-locate-the-startup-folder-in-windows-11-screenshot-10.webp)
+
 ## 1. Matikan Aplikasi *Startup* yang Diam-Diam Menyedot RAM
 
 Penyebab paling umum laptop terasa berat sejak pertama dinyalakan adalah terlalu banyak aplikasi yang otomatis berjalan di latar belakang. Aplikasi obrolan, pemutar musik, *cloud storage*, hingga *updater* game sering langsung menyala begitu kamu masuk ke *desktop*, padahal belum tentu langsung dipakai.
@@ -30,6 +32,8 @@ Cara membatasinya di Windows:
 
 Jangan matikan layanan penting seperti antivirus bawaan (**Windows Security**) atau *driver* audio dan *touchpad*. Setelah langkah ini, waktu *booting* biasanya langsung terasa lebih singkat dan sisa RAM jadi jauh lebih lega.
 
+![](/uploads/Screenshot_2026-12-29_21-52-57.png)
+
 ## 2. Jinakkan *Browser* (Pemakan RAM Terbesar Saat Ini)
 
 Di laptop dengan RAM 4 GB atau 8 GB, satu *browser* dengan belasan tab terbuka saja sudah cukup membuat sistem mulai tersendat. Saat RAM penuh, Windows terpaksa memindahkan sebagian data ke penyimpanan (*pagefile*) yang jauh lebih lambat.
@@ -40,6 +44,8 @@ Beberapa pengaturan kecil yang efeknya langsung terasa:
 - **Bersihkan ekstensi yang jarang dipakai:** Setiap ekstensi *browser* tetap berjalan di latar belakang. Sisakan hanya yang benar-benar esensial (seperti pemblokir iklan atau pengelola kata sandi).
 - **Tutup tab yang tidak relevan:** Gunakan *bookmark* untuk menyimpan halaman yang mau dibaca nanti, bukan membiarkannya terbuka berhari-hari.
 
+![](/uploads/1793089098365293.jpg)
+
 ## 3. Ringankan Efek Visual dan Hapus Aplikasi Bawaan (*Bloatware*)
 
 Efek transparansi, bayangan jendela, dan animasi transisi memang terlihat manis, tetapi cukup menguras tenaga kartu grafis terintegrasi (*integrated graphics*) di laptop spesifikasi standar.
@@ -48,11 +54,15 @@ Efek transparansi, bayangan jendela, dan animasi transisi memang terlihat manis,
 - **Bersihkan *bloatware*:** Masuk ke menu **Installed apps**, lalu *uninstall* aplikasi bawaan pabrik atau program uji coba yang tidak pernah kamu sentuh.
 - **Nyalakan Storage Sense:** Di menu **System** lalu **Storage**, aktifkan **Storage Sense** agar file sementara (*temporary files*) dan isi *Recycle Bin* dibersihkan otomatis secara berkala. Usahakan selalu menyisakan minimal 15%–20% ruang kosong di partisi sistem (`C:`) supaya kinerja penyimpanan tidak melambat.
 
+![](/uploads/Gemini_Generated_Image_2eb182d850535b3a.jpeg)
+
 ## 4. Biasakan *Restart* Sesekali, Bukan Cuma *Shut Down*
 
 Banyak pengguna Windows tidak sadar bahwa tombol **Shut Down** di Windows modern sebenarnya tidak benar-benar mematikan sistem dari nol karena fitur **Fast Startup**. Sistem hanya menyimpan kondisi *kernel* ke penyimpanan agar menyala lebih cepat besoknya artinya, sisa *bug* memori atau proses yang macet ikut terbawa terus.
 
 Jika laptop terasa makin lemot setelah beberapa hari dipakai, pilih **Restart**. Proses ini benar-benar menyegarkan sistem operasi dari awal dan sering langsung membereskan *lag* yang aneh tanpa perlu trik rumit.
+
+![](/uploads/20250917153842coveruBS7r16N.webp)
 
 ## 5. Waspadai Panas Berlebih (*Thermal Throttling*)
 
@@ -64,6 +74,8 @@ Langkah sederhana yang sering diabaikan:
 - **Gunakan di permukaan keras dan datar**, atau ganjal sedikit bagian belakang laptop agar aliran udara lebih lancar.
 - **Bersihkan debu di lubang ventilasi.** Jika usia laptop sudah lebih dari 3–4 tahun dan kipas terus berputar kencang meski hanya membuka dokumen ringan, membersihkan kipas bagian dalam dan mengganti pasta termal (*thermal paste*) bisa mengembalikan performa yang hilang drastis.
 
+![](/uploads/Screenshot_2026-12-29_22-07-03.png)
+
 ## 6. Opsi Paling Ampuh: Coba Sistem Operasi yang Lebih Ringan (Linux)
 
 Kalau semua optimasi di Windows sudah dilakukan tetapi laptop keluaran lama tetap terasa ngos-ngosan terutama saat baru dinyalakan saja penggunaan RAM sudah tembus 50%–60% mungkin masalahnya ada di beban sistem operasinya sendiri.
@@ -71,6 +83,8 @@ Kalau semua optimasi di Windows sudah dilakukan tetapi laptop keluaran lama teta
 Sistem operasi berbasis **Linux** modern seperti **Linux Mint**, **Zorin OS**, atau **Pop!\_OS** jauh lebih hemat RAM dan ringan di prosesor standar. Untuk kebutuhan harian seperti *browsing*, mengerjakan tugas lewat Google Docs/LibreOffice, nonton video, sampai belajar *coding*, Linux bisa membuat laptop lawas terasa seperti baru lagi.
 
 Menariknya, kamu tidak harus langsung menghapus Windows. Kamu bisa mencobanya dulu lewat **Live USB** (menjalankan sistem langsung dari *flashdisk* tanpa menyentuh data laptop) atau memasangnya berdampingan menggunakan metode **dual-boot**.
+
+![](/uploads/windows-ghost-spectre-jpg.webp)
 
 ## 7. Alternatif Jika Harus Tetap di Windows: Memakai Windows Modifikasi (*Custom Windows*)
 
