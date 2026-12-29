@@ -2722,9 +2722,8 @@ main {
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom));
   z-index: 130;
-  width: max-content;
-  max-width: calc(100vw - 20px);
-  padding: 5px 6px;
+  width: min(calc(100vw - 24px), 420px);
+  padding: 6px;
   border-radius: var(--radius-pill);
   background: var(--bg-pill-dock);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -2732,8 +2731,10 @@ main {
   border: 1px solid var(--border-pill-dock);
   box-shadow: var(--shadow-pill-dock);
   transform-origin: bottom center;
-  transform: translate3d(-50%, 0, 0) scale(1);
-  transition: transform var(--dur-layout) var(--ease-decelerate),
+  transform: translate3d(-50%, 0, 0);
+  transition: width 280ms var(--ease-layout),
+              padding 280ms var(--ease-layout),
+              transform 280ms var(--ease-layout),
               background-color var(--dur-base) var(--ease-standard),
               border-color var(--dur-base) var(--ease-standard);
 }
@@ -2745,11 +2746,9 @@ main {
 }
 
 .mobile-dock.is-compact {
-  transform: translate3d(-50%, 4px, 0) scale(0.89);
-}
-
-.mobile-dock.is-compact .dock-btn__label {
-  opacity: 0.76;
+  width: min(calc(100vw - 120px), 248px);
+  min-width: 212px;
+  padding: 5px;
 }
 
 @media (min-width: 768px) {
@@ -2760,9 +2759,10 @@ main {
 
 .mobile-dock__track {
   position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .dock-indicator {
@@ -2777,9 +2777,13 @@ main {
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: transform var(--dur-layout) var(--ease-layout),
-              width var(--dur-layout) var(--ease-layout),
+  transition: transform 280ms var(--ease-layout),
+              width 280ms var(--ease-layout),
               opacity var(--dur-fast) var(--ease-standard);
+}
+
+.dock-indicator.is-syncing {
+  transition: opacity var(--dur-fast) var(--ease-standard);
 }
 
 .dock-indicator.is-ready {
@@ -2789,14 +2793,15 @@ main {
 .dock-btn {
   position: relative;
   z-index: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 46px;
-  min-width: 58px;
-  padding: 4px 10px;
+  gap: 0;
+  min-height: 48px;
+  padding: 4px 6px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -2809,26 +2814,45 @@ main {
   white-space: nowrap;
   cursor: pointer;
   transform-origin: center center;
-  transition: color var(--dur-fast) var(--ease-standard),
+  transition: min-height 280ms var(--ease-layout),
+              padding 280ms var(--ease-layout),
+              color var(--dur-fast) var(--ease-standard),
               transform var(--dur-fast) var(--ease-press);
 }
 
-@media (max-width: 389px) {
-  .dock-btn {
-    min-width: 52px;
-    padding-inline: 8px;
-  }
+.mobile-dock.is-compact .dock-btn {
+  min-height: 38px;
+  padding: 0 4px;
 }
 
 .dock-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
 .dock-btn__label {
-  line-height: 1.1;
-  transition: opacity var(--dur-base) var(--ease-standard);
+  display: block;
+  opacity: 1;
+  max-height: 16px;
+  margin-top: 3px;
+  line-height: 1.15;
+  transform: translateY(0) scale(1);
+  transform-origin: center top;
+  overflow: hidden;
+  transition: max-height 280ms var(--ease-layout),
+              margin-top 280ms var(--ease-layout),
+              opacity var(--dur-fast) var(--ease-standard),
+              transform 280ms var(--ease-layout);
+}
+
+.mobile-dock.is-compact .dock-btn__label {
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  transform: translateY(4px) scale(0.85);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .dock-btn.is-active,
@@ -2947,7 +2971,7 @@ main {
 .toc-popover {
   position: fixed;
   left: 50%;
-  bottom: calc(82px + env(safe-area-inset-bottom));
+  bottom: calc(88px + env(safe-area-inset-bottom));
   z-index: 145;
   width: min(380px, calc(100vw - 24px));
   max-height: min(56dvh, 400px);
@@ -3042,7 +3066,7 @@ main {
 .back-to-top {
   position: fixed;
   right: var(--space-4);
-  bottom: calc(82px + env(safe-area-inset-bottom));
+  bottom: calc(88px + env(safe-area-inset-bottom));
   z-index: 115;
   width: 46px;
   height: 46px;
@@ -3131,7 +3155,7 @@ main {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  bottom: calc(88px + env(safe-area-inset-bottom));
   z-index: 180;
   display: inline-flex;
   align-items: center;

@@ -147,19 +147,26 @@
   };
 
   // =========================================================================
-  // 4. Floating Pill Mobile Nav — Sliding Active Indicator
+  // 4. Floating Pill Mobile Nav — Sliding Active Indicator + ResizeObserver
   // =========================================================================
   const mobileDock = document.querySelector("[data-mobile-dock]");
+  const dockTrack = document.querySelector("[data-dock-track]");
   const dockIndicator = document.querySelector("[data-dock-indicator]");
   const dockItems = mobileDock ? Array.from(mobileDock.querySelectorAll(".dock-btn")) : [];
   let activeDockBtn =
     (mobileDock && mobileDock.querySelector('.dock-btn[aria-current="page"]')) || dockItems[0] || null;
+  let morphRafId = 0;
 
-  const syncDockIndicator = (targetBtn) => {
+  const syncDockIndicator = (targetBtn, instant = false) => {
     if (!mobileDock || !dockIndicator || !targetBtn) return;
     if (window.innerWidth >= 768) return;
     activeDockBtn = targetBtn;
     dockItems.forEach((b) => b.classList.toggle("is-active", b === targetBtn));
+    if (instant) {
+      dockIndicator.classList.add("is-syncing");
+    } else {
+      dockIndicator.classList.remove("is-syncing");
+    }
     const x = targetBtn.offsetLeft;
     const w = targetBtn.offsetWidth;
     if (w > 0) {
@@ -169,14 +176,54 @@
     }
   };
 
+  const trackPillMorph = () => {
+    if (morphRafId) cancelAnimationFrame(morphRafId);
+    const start = performance.now();
+    const step = (now) => {
+      if (activeDockBtn) syncDockIndicator(activeDockBtn, true);
+      if (now - start < 320) {
+        morphRafId = requestAnimationFrame(step);
+      } else {
+        morphRafId = 0;
+        if (dockIndicator) dockIndicator.classList.remove("is-syncing");
+      }
+    };
+    morphRafId = requestAnimationFrame(step);
+  };
+
+  const setDockCompact = (compact) => {
+    if (!mobileDock) return;
+    const wasCompact = mobileDock.classList.contains("is-compact");
+    if (wasCompact === compact) return;
+    mobileDock.classList.toggle("is-compact", compact);
+    trackPillMorph();
+  };
+
   if (activeDockBtn) {
-    requestAnimationFrame(() => syncDockIndicator(activeDockBtn));
+    requestAnimationFrame(() => syncDockIndicator(activeDockBtn, true));
+  }
+
+  if (mobileDock) {
+    if ("ResizeObserver" in window) {
+      const dockRo = new ResizeObserver(() => {
+        if (activeDockBtn) syncDockIndicator(activeDockBtn, true);
+      });
+      dockRo.observe(mobileDock);
+      if (dockTrack) dockRo.observe(dockTrack);
+    }
+
+    mobileDock.addEventListener("transitionend", (event) => {
+      if (event.propertyName === "width" || event.propertyName === "padding-left") {
+        if (activeDockBtn) syncDockIndicator(activeDockBtn, true);
+        if (dockIndicator) dockIndicator.classList.remove("is-syncing");
+      }
+    });
   }
 
   dockItems.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!btn.hasAttribute("data-theme-toggle")) {
-        syncDockIndicator(btn);
+        syncDockIndicator(btn, false);
       }
     });
   });
@@ -289,13 +336,13 @@
       const nearEdges = y <= 48 || (maxScroll > 0 && y >= maxScroll - 48);
 
       if (nearEdges) {
-        mobileDock.classList.remove("is-compact");
+        setDockCompact(false);
         pillAnchorY = y;
       } else if (!prefersReducedMotion() && pillDelta > 18 && y > 72) {
-        mobileDock.classList.add("is-compact");
+        setDockCompact(true);
         pillAnchorY = y;
       } else if (pillDelta < -18) {
-        mobileDock.classList.remove("is-compact");
+        setDockCompact(false);
         pillAnchorY = y;
       }
 
@@ -304,7 +351,7 @@
         const targetKey = rect.top <= window.innerHeight * 0.45 ? "topics" : "home";
         const targetBtn = mobileDock.querySelector(`[data-dock-item="${targetKey}"]`);
         if (targetBtn && targetBtn !== activeDockBtn) {
-          syncDockIndicator(targetBtn);
+          syncDockIndicator(targetBtn, false);
         }
       }
     }
@@ -373,7 +420,7 @@
     "resize",
     () => {
       onScroll();
-      if (activeDockBtn) syncDockIndicator(activeDockBtn);
+      if (activeDockBtn) syncDockIndicator(activeDockBtn, true);
     },
     { passive: true },
   );
