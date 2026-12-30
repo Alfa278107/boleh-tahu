@@ -1154,7 +1154,35 @@ body.page-home .site-main {
 
 .featured-carousel__viewport {
   position: relative;
+  overflow: hidden;
   border-radius: var(--radius-lg);
+  --left-fade-opacity: 0;
+}
+
+.featured-carousel__viewport::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(32px, 11vw, 68px);
+  background: linear-gradient(90deg, transparent 0%, var(--bg-canvas) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.featured-carousel__viewport::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: clamp(28px, 9vw, 56px);
+  background: linear-gradient(270deg, transparent 0%, var(--bg-canvas) 100%);
+  pointer-events: none;
+  z-index: 3;
+  opacity: var(--left-fade-opacity, 0);
+  transition: opacity 120ms ease-out;
 }
 
 .featured-carousel-track {
@@ -3486,10 +3514,17 @@ body.page-home .site-main {
 
 .footer-brand__name {
   margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
   font-family: var(--font-heading);
   font-size: var(--text-base);
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.footer-brand__name .brand__wordmark {
+  font-size: inherit;
 }
 
 .footer-brand__note {

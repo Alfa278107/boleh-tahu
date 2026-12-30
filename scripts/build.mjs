@@ -806,7 +806,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
         <div class="footer-brand">
           <img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(settings.blog_name)}" width="40" height="40" loading="lazy" />
           <div>
-            <p class="footer-brand__name">${escapeHtml(settings.blog_name)} © ${year}</p>
+            <p class="footer-brand__name">${renderWordmark(settings.blog_name)} <span class="footer-brand__copy">© ${year}</span></p>
             <p class="footer-brand__note">${escapeHtml(settings.footer_note || "Ditulis singkat, ringan, dan nggak ribet.")}</p>
           </div>
         </div>

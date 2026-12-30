@@ -821,11 +821,16 @@
   // =========================================================================
   const featuredCarousel = document.querySelector("[data-featured-carousel]");
   if (featuredCarousel) {
+    const viewport = featuredCarousel.querySelector(".featured-carousel__viewport");
     const track = featuredCarousel.querySelector("[data-featured-track]");
     const realSlides = Array.from(featuredCarousel.querySelectorAll("[data-featured-slide]"));
     const dots = Array.from(featuredCarousel.querySelectorAll("[data-featured-dot]"));
     const prevBtn = featuredCarousel.querySelector("[data-featured-prev]");
     const nextBtn = featuredCarousel.querySelector("[data-featured-next]");
+
+    const setLeftFade = (val) => {
+      if (viewport) viewport.style.setProperty("--left-fade-opacity", String(val));
+    };
 
     if (track && realSlides.length >= 2) {
       const realCount = realSlides.length;
@@ -898,6 +903,7 @@
         const targetSlide = allSlides[targetTrackIdx];
         if (!targetSlide) return;
         isSilentJumping = true;
+        setLeftFade(0);
         currentTrackIndex = targetTrackIdx;
         setActiveDotState(trackIdxToRealIdx(targetTrackIdx));
         track.classList.add("is-jumping");
@@ -921,6 +927,7 @@
           scrollSettleTimer = null;
         }
         if (isPointerDown || isSilentJumping) return;
+        setLeftFade(0);
         const settledIdx = findClosestTrackIndex();
         currentTrackIndex = settledIdx;
         if (settledIdx === 0) {
@@ -976,6 +983,7 @@
       };
 
       // Silent initial positioning onto real slide 0 (track index 1)
+      setLeftFade(0);
       jumpToTrackIndexSilently(1, true);
       window.requestAnimationFrame(() => {
         if (currentTrackIndex === 1) {
@@ -1012,16 +1020,29 @@
       track.addEventListener(
         "scroll",
         () => {
-          if (isSilentJumping) return;
+          if (isSilentJumping) {
+            setLeftFade(0);
+            return;
+          }
           queueCloneSettle(180);
           if (trackScrollTicking) return;
           trackScrollTicking = true;
           window.requestAnimationFrame(() => {
             trackScrollTicking = false;
-            if (isSilentJumping || track.clientWidth <= 0) return;
+            if (isSilentJumping) {
+              setLeftFade(0);
+              return;
+            }
+            if (track.clientWidth <= 0) return;
             const closestIdx = findClosestTrackIndex();
             currentTrackIndex = closestIdx;
             setActiveDotState(trackIdxToRealIdx(closestIdx));
+            const delta = Math.abs(allSlides[closestIdx].offsetLeft - track.scrollLeft);
+            if (delta <= 4) {
+              setLeftFade(0);
+            } else {
+              setLeftFade(Math.min(1, (delta - 4) / 36).toFixed(3));
+            }
           });
         },
         { passive: true },
