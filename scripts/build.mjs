@@ -463,22 +463,20 @@ function renderFeaturedCard(post, basePath, index = 0) {
     <article class="featured-card">
       <div class="featured-card__media">
         <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" ${imgLoadingAttr} decoding="async" />
-        <div class="post-card__badges">
-          <span class="badge badge--featured">Pilihan</span>
-          <span class="badge">${escapeHtml(post.category)}</span>
-        </div>
       </div>
-      <div class="featured-card__body">
+      <div class="featured-card__badges">
+        <span class="badge badge--featured">Pilihan</span>
+        <span class="badge">${escapeHtml(post.category)}</span>
+      </div>
+      <div class="featured-card__overlay">
+        <h3 class="featured-card__title">
+          <a class="featured-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
+        </h3>
         <div class="featured-card__meta tabular">
           <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
           <span aria-hidden="true">·</span>
           <span>${post.readingMinutes} menit baca</span>
         </div>
-        <h3 class="featured-card__title">
-          <a class="featured-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
-        </h3>
-        <p class="featured-card__excerpt">${escapeHtml(post.excerpt)}</p>
-        <span class="featured-card__cta" aria-hidden="true"><span class="post-card__cta-label">Baca selengkapnya</span> ${ICONS.arrowRight}</span>
       </div>
     </article>`;
 }
@@ -798,7 +796,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
     </div>
   </header>
 
-  <main id="konten-utama">
+  <main id="konten-utama" class="site-main">
     ${bodyHtml}
   </main>
 
@@ -994,12 +992,12 @@ export function buildSite(options = {}) {
           ${featuredSectionHtml}
 
           <section id="daftar-artikel" aria-labelledby="judul-semua-artikel">
-            <div class="section-head" data-reveal>
+            <div class="section-head">
               <h2 id="judul-semua-artikel" class="section-title">Semua Artikel</h2>
               <span class="section-count" data-posts-count aria-live="polite">${posts.length} artikel</span>
             </div>
 
-            <div class="filter-bar" data-reveal>
+            <div class="filter-bar">
               <div class="search-wrap" data-search-wrap>
                 ${ICONS.search}
                 <label class="sr-only" for="cari-artikel">Cari artikel</label>

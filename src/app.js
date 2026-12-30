@@ -115,15 +115,12 @@
   // =========================================================================
   // 2. Media Shimmer Skeleton Loading Transition (Zero Text Blocking)
   // =========================================================================
-  const mediaContainers = Array.from(
-    document.querySelectorAll(
-      ".featured-card__media, .post-card__media, .article-cover, .article-figure, .rec-item__thumb",
-    ),
-  );
-  mediaContainers.forEach((container) => {
+  const bindMediaSkeleton = (container) => {
+    if (!container) return;
     const img = container.querySelector("img");
     if (!img) return;
     if (img.complete && img.naturalWidth > 0) {
+      container.classList.remove("is-img-loading");
       container.classList.add("is-img-loaded");
       return;
     }
@@ -134,7 +131,13 @@
     };
     img.addEventListener("load", finish, { once: true });
     img.addEventListener("error", finish, { once: true });
-  });
+  };
+
+  Array.from(
+    document.querySelectorAll(
+      ".featured-card__media, .post-card__media, .article-cover, .article-figure, .rec-item__thumb",
+    ),
+  ).forEach(bindMediaSkeleton);
 
   // =========================================================================
   // 3. Non-Intrusive Status Toast Helper
@@ -653,7 +656,7 @@
 
     revealCandidates.forEach((el) => {
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.45 && rect.bottom > 0) {
+      if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
         return;
       }
       el.classList.add("reveal-item");
@@ -814,29 +817,60 @@
   }
 
   // =========================================================================
-  // 11. Featured News / Content Slider Carousel (Autoplay + Smart Pause + Swipe Sync)
+  // 11. Featured News / Content Slider Carousel (Seamless Infinite Loop + Peek + Autoplay)
   // =========================================================================
   const featuredCarousel = document.querySelector("[data-featured-carousel]");
   if (featuredCarousel) {
     const track = featuredCarousel.querySelector("[data-featured-track]");
-    const slides = Array.from(featuredCarousel.querySelectorAll("[data-featured-slide]"));
+    const realSlides = Array.from(featuredCarousel.querySelectorAll("[data-featured-slide]"));
     const dots = Array.from(featuredCarousel.querySelectorAll("[data-featured-dot]"));
     const prevBtn = featuredCarousel.querySelector("[data-featured-prev]");
     const nextBtn = featuredCarousel.querySelector("[data-featured-next]");
 
-    if (track && slides.length > 1) {
+    if (track && realSlides.length >= 2) {
+      const realCount = realSlides.length;
       const AUTOPLAY_MS = 5500;
-      let currentIndex = 0;
+
+      // Clone helper: strips slide semantics & tabstops, binds skeleton loader
+      const createCloneSlide = (sourceSlide) => {
+        const clone = sourceSlide.cloneNode(true);
+        clone.setAttribute("aria-hidden", "true");
+        clone.setAttribute("data-featured-clone", "true");
+        clone.removeAttribute("data-featured-slide");
+        clone.removeAttribute("role");
+        clone.removeAttribute("aria-roledescription");
+        clone.removeAttribute("aria-label");
+        Array.from(clone.querySelectorAll("a, button, input, [tabindex]")).forEach((el) => {
+          el.setAttribute("tabindex", "-1");
+        });
+        bindMediaSkeleton(clone.querySelector(".featured-card__media"));
+        return clone;
+      };
+
+      // Track order: [clone-last, real-0 .. real-(N-1), clone-first, clone-second]
+      const cloneLast = createCloneSlide(realSlides[realCount - 1]);
+      const cloneFirst = createCloneSlide(realSlides[0]);
+      const cloneSecond = createCloneSlide(realSlides[1 % realCount]);
+
+      track.insertBefore(cloneLast, realSlides[0]);
+      track.appendChild(cloneFirst);
+      track.appendChild(cloneSecond);
+
+      const allSlides = [cloneLast, ...realSlides, cloneFirst, cloneSecond];
+      const trackIdxToRealIdx = (tIdx) => (((tIdx - 1) % realCount) + realCount) % realCount;
+
+      let currentTrackIndex = 1; // Real slide 0 sits at index 1
       let autoplayTimer = null;
+      let scrollSettleTimer = null;
       let isHovered = false;
       let isFocusedInside = false;
       let isPointerDown = false;
+      let isSilentJumping = false;
       let trackScrollTicking = false;
 
-      const setActiveSlideState = (index) => {
-        currentIndex = index;
+      const setActiveDotState = (realIndex) => {
         dots.forEach((dot, idx) => {
-          const active = idx === index;
+          const active = idx === realIndex;
           dot.classList.toggle("is-active", active);
           if (active) {
             dot.setAttribute("aria-current", "true");
@@ -846,16 +880,108 @@
         });
       };
 
-      const goToSlide = (targetIndex, smooth = true) => {
-        const nextIdx = ((targetIndex % slides.length) + slides.length) % slides.length;
-        const targetSlide = slides[nextIdx];
+      const findClosestTrackIndex = () => {
+        let closestIdx = currentTrackIndex;
+        let minDelta = Infinity;
+        const currentLeft = track.scrollLeft;
+        allSlides.forEach((slide, idx) => {
+          const dist = Math.abs(slide.offsetLeft - currentLeft);
+          if (dist < minDelta) {
+            minDelta = dist;
+            closestIdx = idx;
+          }
+        });
+        return closestIdx;
+      };
+
+      const jumpToTrackIndexSilently = (targetTrackIdx, immediateRestore = false) => {
+        const targetSlide = allSlides[targetTrackIdx];
         if (!targetSlide) return;
-        setActiveSlideState(nextIdx);
+        isSilentJumping = true;
+        currentTrackIndex = targetTrackIdx;
+        setActiveDotState(trackIdxToRealIdx(targetTrackIdx));
+        track.classList.add("is-jumping");
+        track.scrollTo({ left: targetSlide.offsetLeft, behavior: "auto" });
+        track.scrollLeft = targetSlide.offsetLeft;
+        void track.offsetWidth;
+        if (immediateRestore) {
+          track.classList.remove("is-jumping");
+          isSilentJumping = false;
+        } else {
+          window.requestAnimationFrame(() => {
+            track.classList.remove("is-jumping");
+            isSilentJumping = false;
+          });
+        }
+      };
+
+      const settleIfOnClone = () => {
+        if (scrollSettleTimer) {
+          clearTimeout(scrollSettleTimer);
+          scrollSettleTimer = null;
+        }
+        if (isPointerDown || isSilentJumping) return;
+        const settledIdx = findClosestTrackIndex();
+        currentTrackIndex = settledIdx;
+        if (settledIdx === 0) {
+          jumpToTrackIndexSilently(realCount);
+        } else if (settledIdx > realCount) {
+          jumpToTrackIndexSilently(settledIdx - realCount);
+        } else {
+          setActiveDotState(trackIdxToRealIdx(settledIdx));
+        }
+      };
+
+      const queueCloneSettle = (delayMs = 130) => {
+        if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
+        scrollSettleTimer = setTimeout(settleIfOnClone, delayMs);
+      };
+
+      const scrollToTrackIndex = (targetTrackIdx, smooth = true) => {
+        const boundedIdx = Math.max(0, Math.min(allSlides.length - 1, targetTrackIdx));
+        const targetSlide = allSlides[boundedIdx];
+        if (!targetSlide) return;
+        currentTrackIndex = boundedIdx;
+        setActiveDotState(trackIdxToRealIdx(boundedIdx));
+        const useSmooth = smooth && !prefersReducedMotion();
         track.scrollTo({
           left: targetSlide.offsetLeft,
-          behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+          behavior: useSmooth ? "smooth" : "auto",
         });
+        if (!useSmooth) {
+          track.scrollLeft = targetSlide.offsetLeft;
+          settleIfOnClone();
+        } else if (boundedIdx === 0 || boundedIdx > realCount) {
+          queueCloneSettle(360);
+        }
       };
+
+      const stepSlide = (delta) => {
+        if (currentTrackIndex === 0) {
+          jumpToTrackIndexSilently(realCount, true);
+        } else if (currentTrackIndex > realCount) {
+          jumpToTrackIndexSilently(currentTrackIndex - realCount, true);
+        }
+        scrollToTrackIndex(currentTrackIndex + delta, true);
+      };
+
+      const goToRealSlide = (realIdx, smooth = true) => {
+        const normalizedReal = ((realIdx % realCount) + realCount) % realCount;
+        if (currentTrackIndex === 0) {
+          jumpToTrackIndexSilently(realCount, true);
+        } else if (currentTrackIndex > realCount) {
+          jumpToTrackIndexSilently(currentTrackIndex - realCount, true);
+        }
+        scrollToTrackIndex(normalizedReal + 1, smooth);
+      };
+
+      // Silent initial positioning onto real slide 0 (track index 1)
+      jumpToTrackIndexSilently(1, true);
+      window.requestAnimationFrame(() => {
+        if (currentTrackIndex === 1) {
+          jumpToTrackIndexSilently(1, true);
+        }
+      });
 
       const canAutoplay = () =>
         !prefersReducedMotion() &&
@@ -876,61 +1002,52 @@
         if (!canAutoplay()) return;
         autoplayTimer = setTimeout(() => {
           if (canAutoplay()) {
-            goToSlide(currentIndex + 1, true);
+            stepSlide(1);
           }
           scheduleAutoplay();
         }, AUTOPLAY_MS);
       };
 
-      // Sync active pagination dot on manual swipe, arrow click, dot click, or autoplay
+      // Sync active dot during swipe/scroll and schedule silent clone reset when scroll settles
       track.addEventListener(
         "scroll",
         () => {
+          if (isSilentJumping) return;
+          queueCloneSettle(130);
           if (trackScrollTicking) return;
           trackScrollTicking = true;
           window.requestAnimationFrame(() => {
             trackScrollTicking = false;
-            const width = track.clientWidth;
-            if (width <= 0) return;
-            let closestIdx = 0;
-            let minDelta = Infinity;
-            const currentLeft = track.scrollLeft;
-            slides.forEach((slide, idx) => {
-              const dist = Math.abs(slide.offsetLeft - currentLeft);
-              if (dist < minDelta) {
-                minDelta = dist;
-                closestIdx = idx;
-              }
-            });
-            if (closestIdx !== currentIndex) {
-              setActiveSlideState(closestIdx);
-            }
+            if (isSilentJumping || track.clientWidth <= 0) return;
+            const closestIdx = findClosestTrackIndex();
+            currentTrackIndex = closestIdx;
+            setActiveDotState(trackIdxToRealIdx(closestIdx));
           });
         },
         { passive: true },
       );
 
+      track.addEventListener("scrollend", settleIfOnClone, { passive: true });
+
       window.addEventListener(
         "resize",
         () => {
-          const activeSlide = slides[currentIndex];
-          if (activeSlide) {
-            track.scrollTo({ left: activeSlide.offsetLeft, behavior: "auto" });
-          }
+          const activeRealIdx = trackIdxToRealIdx(currentTrackIndex);
+          jumpToTrackIndexSilently(activeRealIdx + 1, true);
         },
         { passive: true },
       );
 
       if (prevBtn) {
         prevBtn.addEventListener("click", () => {
-          goToSlide(currentIndex - 1, true);
+          stepSlide(-1);
           scheduleAutoplay();
         });
       }
 
       if (nextBtn) {
         nextBtn.addEventListener("click", () => {
-          goToSlide(currentIndex + 1, true);
+          stepSlide(1);
           scheduleAutoplay();
         });
       }
@@ -939,7 +1056,7 @@
         dot.addEventListener("click", () => {
           const idx = Number(dot.dataset.featuredDot);
           if (Number.isFinite(idx)) {
-            goToSlide(idx, true);
+            goToRealSlide(idx, true);
             scheduleAutoplay();
           }
         });
@@ -949,11 +1066,11 @@
       featuredCarousel.addEventListener("keydown", (event) => {
         if (event.key === "ArrowLeft") {
           event.preventDefault();
-          goToSlide(currentIndex - 1, true);
+          stepSlide(-1);
           scheduleAutoplay();
         } else if (event.key === "ArrowRight") {
           event.preventDefault();
-          goToSlide(currentIndex + 1, true);
+          stepSlide(1);
           scheduleAutoplay();
         }
       });
@@ -977,6 +1094,7 @@
       const onPointerRelease = () => {
         if (!isPointerDown) return;
         isPointerDown = false;
+        queueCloneSettle(140);
         scheduleAutoplay();
       };
 

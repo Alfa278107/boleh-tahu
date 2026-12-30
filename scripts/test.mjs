@@ -89,10 +89,14 @@ try {
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
 
-  // 5. Featured News / Content Slider Carousel markup & graceful <= 1 fallback
+  // 5. Featured News / Content Slider Carousel (Overlay Card + Peek + Graceful <= 1 Fallback)
   assert.match(indexHtml, /role="region"\s+aria-roledescription="carousel"\s+aria-label="Artikel Pilihan"/);
   assert.match(indexHtml, /class="featured-carousel-track"/);
   assert.match(indexHtml, /class="featured-slide"[\s\S]*?role="group"[\s\S]*?aria-roledescription="slide"[\s\S]*?aria-label="1 dari 2"/);
+  assert.match(indexHtml, /class="featured-card__overlay"/);
+  assert.match(indexHtml, /class="featured-card__badges"/);
+  assert.doesNotMatch(indexHtml, /class="featured-card__excerpt"/);
+  assert.doesNotMatch(indexHtml, /class="featured-card__cta"/);
   assert.match(indexHtml, /class="featured-nav featured-nav-prev"/);
   assert.match(indexHtml, /class="featured-nav featured-nav-next"/);
   assert.match(indexHtml, /aria-label="Buka sorotan ke-1"\s+aria-current="true"/);
@@ -119,10 +123,14 @@ try {
   assert.doesNotMatch(singleFeaturedHtml, /featured-dots/);
   assert.equal(renderFeaturedSection([], {}, ""), "");
 
-  // 6. Floating Pill Dock CSS rule & interactive JS verification (Bug A, Bug B, Carousel autoplay)
+  // 6. Floating Pill Dock CSS, Responsive 2-Col Grid, Peek & Seamless Infinite Carousel Verification
   const stylesCss = fs.readFileSync(path.join(tmpDist, "styles.css"), "utf8");
   assert.doesNotMatch(stylesCss, /\.dock-btn\[aria-current="page"\]/);
   assert.match(stylesCss, /\.dock-btn\.is-active\s*\{/);
+  assert.match(stylesCss, /flex:\s*0 0 86%/);
+  assert.match(stylesCss, /flex:\s*0 0 82%/);
+  assert.match(stylesCss, /flex:\s*0 0 88%/);
+  assert.match(stylesCss, /\.posts-grid\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
 
   const appJs = fs.readFileSync(path.join(tmpDist, "app.js"), "utf8");
 
@@ -130,6 +138,7 @@ try {
     const classes = new Set((attrs.className || "").split(/\s+/).filter(Boolean));
     const listeners = {};
     const attributes = { ...(attrs.attributes || {}) };
+    const children = [];
     const el = {
       tagName: tag.toUpperCase(),
       id: attrs.id || "",
@@ -137,10 +146,11 @@ try {
       hidden: Boolean(attrs.hidden),
       textContent: attrs.textContent || "",
       value: "",
+      children,
       offsetLeft: attrs.offsetLeft ?? 0,
       offsetWidth: attrs.offsetWidth ?? 80,
       clientWidth: attrs.clientWidth ?? 360,
-      scrollWidth: attrs.scrollWidth ?? 720,
+      scrollWidth: attrs.scrollWidth ?? 1600,
       scrollLeft: 0,
       style: { setProperty() {} },
       classList: {
@@ -160,6 +170,12 @@ try {
       getAttribute: (k) => attributes[k] ?? null,
       removeAttribute: (k) => {
         delete attributes[k];
+        if (k.startsWith("data-")) {
+          const camel = k
+            .slice(5)
+            .replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+          delete el.dataset[camel];
+        }
       },
       addEventListener: (type, fn) => {
         (listeners[type] ||= []).push(fn);
@@ -179,7 +195,30 @@ try {
       scrollTo({ left = 0 } = {}) {
         el.scrollLeft = left;
       },
-      appendChild() {},
+      appendChild(child) {
+        children.push(child);
+        if (el._reflow) el._reflow();
+        return child;
+      },
+      insertBefore(child, refNode) {
+        const idx = children.indexOf(refNode);
+        if (idx === -1) children.push(child);
+        else children.splice(idx, 0, child);
+        if (el._reflow) el._reflow();
+        return child;
+      },
+      cloneNode() {
+        const clonedLink = createEl("a", { attributes: { href: "/posts/contoh/" } });
+        const cloned = createEl(tag, {
+          className: [...classes].join(" "),
+          dataset: { ...el.dataset },
+          attributes: { ...attributes },
+          offsetWidth: el.offsetWidth,
+        });
+        cloned._link = clonedLink;
+        cloned.querySelectorAll = (sel) => (sel.includes("a") ? [clonedLink] : []);
+        return cloned;
+      },
       contains: (other) => other === el,
       matches: () => false,
       querySelector: () => null,
@@ -188,7 +227,7 @@ try {
     return el;
   }
 
-  // 6A. Home Mobile Dock exclusive highlight + Featured Carousel autoplay & pause
+  // 6A. Home Mobile Dock exclusive highlight + Seamless Infinite Carousel (cloning, reset, autoplay, pause)
   {
     const dockIndicator = createEl("span", { className: "dock-indicator" });
     const homeBtn = createEl("a", { className: "dock-btn", dataset: { dockItem: "home" }, attributes: { "aria-current": "page" }, offsetLeft: 6, offsetWidth: 84 });
@@ -199,13 +238,30 @@ try {
     const searchInput = createEl("input");
     const daftarArtikel = createEl("section", { id: "daftar-artikel" }, { top: 640, bottom: 1400, left: 0, width: 390 });
 
-    const slide0 = createEl("div", { dataset: { featuredSlide: "0" }, offsetLeft: 0 });
-    const slide1 = createEl("div", { dataset: { featuredSlide: "1" }, offsetLeft: 376 });
+    const SLIDE_STRIDE = 322; // 86% of 360px (310px) + 12px gap
+    const slide0 = createEl("div", {
+      dataset: { featuredSlide: "0" },
+      attributes: { "data-featured-slide": "0", role: "group", "aria-roledescription": "slide", "aria-label": "1 dari 2" },
+      offsetWidth: 310,
+    });
+    const slide1 = createEl("div", {
+      dataset: { featuredSlide: "1" },
+      attributes: { "data-featured-slide": "1", role: "group", "aria-roledescription": "slide", "aria-label": "2 dari 2" },
+      offsetWidth: 310,
+    });
     const dot0 = createEl("button", { className: "featured-dot is-active", dataset: { featuredDot: "0" }, attributes: { "aria-current": "true" } });
     const dot1 = createEl("button", { className: "featured-dot", dataset: { featuredDot: "1" } });
     const prevBtn = createEl("button");
     const nextBtn = createEl("button");
     const track = createEl("div", { clientWidth: 360 });
+    track._reflow = () => {
+      track.children.forEach((child, idx) => {
+        child.offsetLeft = idx * SLIDE_STRIDE;
+      });
+    };
+    track.appendChild(slide0);
+    track.appendChild(slide1);
+
     const carousel = createEl("div");
     carousel.querySelector = (sel) => {
       if (sel === "[data-featured-track]") return track;
@@ -317,23 +373,52 @@ try {
     assert.equal(homeBtn.classList.contains("is-active"), true);
     assert.equal(topicsBtn.classList.contains("is-active"), false);
 
-    // Featured Carousel autoplay (5500ms) + smart pause on hover + keyboard ArrowLeft
+    // Seamless Infinite Carousel: [cloneLast, slide0, slide1, cloneFirst, cloneSecond]
+    assert.equal(track.children.length, 5, "Harus ada 1 klon awal + 2 slide asli + 2 klon akhir");
+    const [cloneLast, , , cloneFirst, cloneSecond] = track.children;
+    for (const clone of [cloneLast, cloneFirst, cloneSecond]) {
+      assert.equal(clone.getAttribute("aria-hidden"), "true");
+      assert.equal(clone.getAttribute("data-featured-clone"), "true");
+      assert.equal(clone.getAttribute("role"), null);
+      assert.equal(clone._link.getAttribute("tabindex"), "-1");
+    }
+
+    // Silent initial position lands directly on real slide 0 (track index 1)
+    assert.equal(track.scrollLeft, SLIDE_STRIDE * 1);
+    assert.equal(dot0.classList.contains("is-active"), true);
+
+    // Autoplay step 1 -> real slide 1 (track index 2)
     const autoplayEntry = [...timers.values()].find((t) => t.ms === 5500);
     assert.ok(autoplayEntry, "Autoplay 5500ms timer harus terjadwal");
     autoplayEntry.fn();
     assert.equal(dot1.classList.contains("is-active"), true);
     assert.equal(dot1.getAttribute("aria-current"), "true");
     assert.equal(dot0.classList.contains("is-active"), false);
-    assert.equal(track.scrollLeft, 376);
+    assert.equal(track.scrollLeft, SLIDE_STRIDE * 2);
 
+    // Next click from last real slide -> glides into clone-first (track index 3), dots show slide 0,
+    // then scrollend silently resets track.scrollLeft back to real slide 0 (track index 1)
+    nextBtn.dispatch("click");
+    assert.equal(track.scrollLeft, SLIDE_STRIDE * 3);
+    assert.equal(dot0.classList.contains("is-active"), true);
+    track.dispatch("scrollend");
+    assert.equal(track.scrollLeft, SLIDE_STRIDE * 1);
+    assert.equal(dot0.classList.contains("is-active"), true);
+
+    // Smart pause on hover & resume on mouseleave
     carousel.dispatch("mouseenter");
     assert.equal([...timers.values()].some((t) => t.ms === 5500), false, "Autoplay harus berhenti saat hover");
     carousel.dispatch("mouseleave");
     assert.equal([...timers.values()].some((t) => t.ms === 5500), true, "Autoplay harus lanjut setelah mouseleave");
 
+    // ArrowLeft from real slide 0 -> glides backward into clone-last (track index 0), dots show slide 1,
+    // then scrollend silently resets track.scrollLeft to real slide 1 (track index 2)
     carousel.dispatch("keydown", { key: "ArrowLeft" });
-    assert.equal(dot0.classList.contains("is-active"), true);
     assert.equal(track.scrollLeft, 0);
+    assert.equal(dot1.classList.contains("is-active"), true);
+    track.dispatch("scrollend");
+    assert.equal(track.scrollLeft, SLIDE_STRIDE * 2);
+    assert.equal(dot1.classList.contains("is-active"), true);
   }
 
   // 6B. Article Mobile Dock: Kembali is NOT permanently active; only TOC highlights while popover open
