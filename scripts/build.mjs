@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -708,11 +709,11 @@ function renderMobileDock({ homeUrl, activeNav, isArticle, hasToc = false }) {
   </nav>`;
 }
 
-function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, settings, activeNav, isArticle = false, hasToc = false, extraOverlayHtml = "", bodyHtml }) {
+function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, basePath, cssHash = "", jsHash = "", settings, activeNav, isArticle = false, hasToc = false, extraOverlayHtml = "", bodyHtml }) {
   const homeUrl = withBase("/", basePath) || "/";
   const avatarUrl = withBase(settings.avatar || "/uploads/avatar-boleh-tahu.jpg", basePath);
-  const cssUrl = withBase("/styles.css", basePath);
-  const jsUrl = withBase("/app.js", basePath);
+  const cssUrl = `${withBase("/styles.css", basePath)}${cssHash ? `?v=${cssHash}` : ""}`;
+  const jsUrl = `${withBase("/app.js", basePath)}${jsHash ? `?v=${jsHash}` : ""}`;
   const fullTitle = title ? `${title} — ${settings.blog_name}` : settings.blog_name;
   const desc = description || settings.bio;
   const year = new Date().getFullYear();
@@ -841,6 +842,118 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
 </html>`;
 }
 
+function shortHash(content) {
+  return crypto.createHash("sha256").update(content).digest("hex").slice(0, 8);
+}
+
+export function minifyCss(css) {
+  const tokens = [];
+  let stripped = "";
+  let i = 0;
+  const len = css.length;
+
+  // 1. Strip /* ... */ comments while protecting quoted strings and url(...) values
+  while (i < len) {
+    const ch = css[i];
+    if (ch === "/" && css[i + 1] === "*") {
+      const end = css.indexOf("*/", i + 2);
+      i = end === -1 ? len : end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      let j = i + 1;
+      while (j < len) {
+        if (css[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (css[j] === quote) {
+          j++;
+          break;
+        }
+        j++;
+      }
+      const idx = tokens.push(css.slice(i, j)) - 1;
+      stripped += `\x00${idx}\x00`;
+      i = j;
+      continue;
+    }
+    if (css.slice(i, i + 4).toLowerCase() === "url(") {
+      let j = i + 4;
+      while (j < len && /\s/.test(css[j])) j++;
+      if (css[j] !== '"' && css[j] !== "'") {
+        const closeIdx = css.indexOf(")", j);
+        if (closeIdx !== -1) {
+          const idx = tokens.push(css.slice(i, closeIdx + 1)) - 1;
+          stripped += `\x00${idx}\x00`;
+          i = closeIdx + 1;
+          continue;
+        }
+      }
+    }
+    stripped += ch;
+    i++;
+  }
+
+  // 2. Collapse whitespace & tighten safe punctuation without touching calc(+/-), var(), or descendant :pseudo
+  const compact = stripped
+    .replace(/\s+/g, " ")
+    .replace(/\s*([{};,])\s*/g, "$1")
+    .replace(/:\s+/g, ":")
+    .replace(/;}/g, "}")
+    .trim();
+
+  return compact.replace(/\x00(\d+)\x00/g, (_, idx) => tokens[Number(idx)]);
+}
+
+export function minifyJsSafe(js) {
+  const outLines = [];
+  let inTemplate = false;
+
+  for (const rawLine of js.split(/\r?\n/)) {
+    if (!inTemplate) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || trimmed.startsWith("//")) continue;
+      outLines.push(trimmed);
+      // Track if this line opens an unclosed multi-line template literal
+      for (let i = 0; i < trimmed.length; i++) {
+        const c = trimmed[i];
+        if (c === "\\") {
+          i++;
+          continue;
+        }
+        if (!inTemplate && (c === '"' || c === "'")) {
+          const q = c;
+          i++;
+          while (i < trimmed.length && trimmed[i] !== q) {
+            if (trimmed[i] === "\\") i++;
+            i++;
+          }
+        } else if (!inTemplate && c === "/" && trimmed[i + 1] === "/") {
+          break;
+        } else if (c === "`") {
+          inTemplate = !inTemplate;
+        }
+      }
+    } else {
+      outLines.push(rawLine);
+      for (let i = 0; i < rawLine.length; i++) {
+        const c = rawLine[i];
+        if (c === "\\") {
+          i++;
+          continue;
+        }
+        if (c === "`") {
+          inTemplate = !inTemplate;
+        }
+      }
+    }
+  }
+
+  return `${outLines.join("\n")}\n`;
+}
+
 function copyDirRecursive(srcDir, destDir) {
   if (!fs.existsSync(srcDir)) return;
   fs.mkdirSync(destDir, { recursive: true });
@@ -936,9 +1049,16 @@ export function buildSite(options = {}) {
     fs.copyFileSync(adsTxtPath, path.join(distDir, "ads.txt"));
   }
 
-  // Copy static styles, script, favicons, and uploads
-  fs.copyFileSync(path.join(rootDir, "src", "styles.css"), path.join(distDir, "styles.css"));
-  fs.copyFileSync(path.join(rootDir, "src", "app.js"), path.join(distDir, "app.js"));
+  // Minify CSS & safely clean JS into dist/, compute 8-char SHA-256 hashes, and copy favicons + uploads
+  const rawCss = fs.readFileSync(path.join(rootDir, "src", "styles.css"), "utf8");
+  const builtCss = minifyCss(rawCss);
+  fs.writeFileSync(path.join(distDir, "styles.css"), builtCss, "utf8");
+  const cssHash = shortHash(builtCss);
+
+  const rawJs = fs.readFileSync(path.join(rootDir, "src", "app.js"), "utf8");
+  const builtJs = minifyJsSafe(rawJs);
+  fs.writeFileSync(path.join(distDir, "app.js"), builtJs, "utf8");
+  const jsHash = shortHash(builtJs);
   for (const iconFile of ["favicon.ico", "favicon-48x48.png", "favicon-96x96.png", "apple-touch-icon.png"]) {
     const iconSrc = path.join(rootDir, "src", iconFile);
     if (fs.existsSync(iconSrc)) {
@@ -1102,6 +1222,8 @@ export function buildSite(options = {}) {
     pagePath: "/",
     siteUrl,
     basePath,
+    cssHash,
+    jsHash,
     settings,
     activeNav: "home",
     bodyHtml: homeBody,
@@ -1358,6 +1480,8 @@ export function buildSite(options = {}) {
         pagePath: `/posts/${post.slug}/`,
         siteUrl,
         basePath,
+        cssHash,
+        jsHash,
         settings,
         activeNav: "article",
         isArticle: true,
@@ -1377,6 +1501,8 @@ export function buildSite(options = {}) {
     pagePath: "/404.html",
     siteUrl,
     basePath,
+    cssHash,
+    jsHash,
     settings,
     activeNav: "",
     bodyHtml: `

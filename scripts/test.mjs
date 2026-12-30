@@ -63,8 +63,8 @@ try {
   assert.ok(result.postCount >= 3, "Minimal 3 artikel contoh harus terbit");
   const indexHtml = fs.readFileSync(path.join(tmpDist, "index.html"), "utf8");
   assert.match(indexHtml, /Boleh_Tahu/);
-  assert.match(indexHtml, /href="\/styles\.css"/);
-  assert.match(indexHtml, /src="\/app\.js"/);
+  assert.match(indexHtml, /href="\/styles\.css\?v=[a-f0-9]{8}"/);
+  assert.match(indexHtml, /src="\/app\.js\?v=[a-f0-9]{8}"/);
   assert.match(indexHtml, /<link rel="canonical" href="https:\/\/bolehtahu\.my\.id\/" \/>/);
   assert.match(indexHtml, /<meta property="og:url" content="https:\/\/bolehtahu\.my\.id\/" \/>/);
   assert.match(indexHtml, /<meta property="og:image" content="https:\/\/bolehtahu\.my\.id\/uploads\//);
@@ -88,6 +88,15 @@ try {
   }
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
+  const notFoundHtml = fs.readFileSync(path.join(tmpDist, "404.html"), "utf8");
+  assert.match(notFoundHtml, /href="\/styles\.css\?v=[a-f0-9]{8}"/);
+  assert.match(notFoundHtml, /src="\/app\.js\?v=[a-f0-9]{8}"/);
+  const sampleArticleHtml = fs.readFileSync(
+    path.join(tmpDist, "posts", "kenapa-kabel-usbc-kecepatannya-beda", "index.html"),
+    "utf8",
+  );
+  assert.match(sampleArticleHtml, /href="\/styles\.css\?v=[a-f0-9]{8}"/);
+  assert.match(sampleArticleHtml, /src="\/app\.js\?v=[a-f0-9]{8}"/);
 
   // 5. Featured News / Content Slider Carousel (Overlay Card + Peek + Graceful <= 1 Fallback)
   assert.match(indexHtml, /role="region"\s+aria-roledescription="carousel"\s+aria-label="Artikel Pilihan"/);
