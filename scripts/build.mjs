@@ -444,7 +444,7 @@ function renderSocialButtons(socials = {}, variant = "pill") {
     .map(({ key, label, desc }) => {
       const href = escapeHtml(sanitizeUrl(socials[key]));
       if (variant === "icon") {
-        return `<a class="icon-btn" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">${ICONS[key]}</a>`;
+        return `<a class="icon-btn" data-social="${key}" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}">${ICONS[key]}</a>`;
       }
       if (variant === "card") {
         return `<a class="follow-card follow-card--${key}" href="${href}" target="_blank" rel="noopener noreferrer"><span class="follow-card__icon">${ICONS[key]}</span><span><span class="follow-card__label">${label}</span><span class="follow-card__sub">${desc}</span></span></a>`;
@@ -496,7 +496,6 @@ export function renderFeaturedSection(featuredPosts, settings, basePath) {
             <span class="section-mark" aria-hidden="true"></span>
             ${escapeHtml(sectionTitle)}
           </h2>
-          <span class="section-count">1 sorotan</span>
         </div>
         <div class="featured-static">
           ${renderFeaturedCard(featuredPosts[0], basePath, 0)}
@@ -541,7 +540,6 @@ export function renderFeaturedSection(featuredPosts, settings, basePath) {
             <span class="section-mark" aria-hidden="true"></span>
             ${escapeHtml(sectionTitle)}
           </h2>
-          <span class="section-count">${total} sorotan</span>
         </div>
 
         <div
@@ -728,7 +726,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="${isArticle ? "#FFFFFF" : "#F8F9FA"}" />
+  <meta name="theme-color" content="${isArticle ? "#FFFFFF" : "#F5F7FA"}" />
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
@@ -753,7 +751,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   }
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
   <script>
     (() => {
       try {
@@ -761,7 +759,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
         if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
         const dark = t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
         const m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", dark ? "#000000" : "${isArticle ? "#FFFFFF" : "#F8F9FA"}");
+        if (m) m.setAttribute("content", dark ? "#000000" : "${isArticle ? "#FFFFFF" : "#F5F7FA"}");
       } catch {}
     })();
   </script>
@@ -1083,29 +1081,7 @@ export function buildSite(options = {}) {
 
   const homeBody = `
     <div class="container">
-      <section class="masthead" aria-label="Masthead publikasi">
-        <div class="masthead__lead">
-          <img class="masthead__avatar" src="${escapeHtml(avatarUrl)}" alt="Logo ${escapeHtml(settings.blog_name)}" width="64" height="64" />
-          <div class="masthead__content">
-            <div class="masthead__eyebrow">
-              <span class="masthead__dot" aria-hidden="true"></span>
-              <span>Catatan Teknis &amp; Fakta Unik${settings.handle ? ` · ${escapeHtml(settings.handle)}` : ""}</span>
-            </div>
-            <h1 class="masthead__title">${escapeHtml(settings.blog_name)}</h1>
-            <p class="masthead__bio">${escapeHtml(settings.bio)}</p>
-          </div>
-        </div>
-        <div class="masthead__stats" aria-label="Ringkasan publikasi">
-          <div class="stat-item">
-            <span class="stat-item__value">${posts.length}</span>
-            <span class="stat-item__label">Artikel</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-item__value">${categories.length}</span>
-            <span class="stat-item__label">Topik</span>
-          </div>
-        </div>
-      </section>
+      <h1 class="sr-only">${escapeHtml(settings.blog_name)}</h1>
 
       <div class="home-layout">
         <div class="home-main">

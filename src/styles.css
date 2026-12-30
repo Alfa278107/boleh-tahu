@@ -8,8 +8,8 @@
   color-scheme: light dark;
 
   /* 1. Typography Families */
-  --font-heading: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
   /* 2. Strict 4px / 8px Spacing Scale */
@@ -57,7 +57,7 @@
   --stagger-step: 40ms;
 
   /* 5. Semantic Color System — Light Mode (WCAG AA >= 4.5:1) */
-  --bg-canvas: #F8F9FA;
+  --bg-canvas: #F5F7FA;
   --bg-article-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-surface-elevated: #FFFFFF;
@@ -81,25 +81,25 @@
   );
   --skeleton-shine: rgba(255, 255, 255, 0.65);
 
-  --text-primary: #0F172A;
+  --text-primary: #111B36;
   --text-secondary: #334155;
-  --text-tertiary: #526075;
+  --text-tertiary: #64748B;
 
   --border-subtle: #E5E9F0;
   --border-default: #D5DCE6;
   --border-strong: #94A3B8;
 
   /* Brand & Accent */
-  --accent-primary: #0369A1;
-  --accent-hover: #075985;
+  --accent-primary: #0879B5;
+  --accent-hover: #066191;
   --accent-subtle: #E0F2FE;
   --accent-border: #7DD3FC;
   --accent-on-primary: #FFFFFF;
 
   --brand-gold: #9A6700;
-  --brand-gold-mark: #EAB308;
+  --brand-gold-mark: #F4C400;
   --brand-gold-subtle: #FEF9C3;
-  --wordmark-bar: #EAB308;
+  --wordmark-bar: #F4C400;
 
   /* Semantic Status */
   --status-success: #15803D;
@@ -108,7 +108,7 @@
   --status-warning-subtle: #FEF3C7;
   --status-danger: #B91C1C;
   --status-danger-subtle: #FEE2E2;
-  --status-info: #0369A1;
+  --status-info: #0879B5;
   --status-info-subtle: #E0F2FE;
 
   /* Platform Accents */
@@ -149,16 +149,16 @@
   --border-default: rgba(255, 255, 255, 0.13);
   --border-strong: rgba(255, 255, 255, 0.22);
 
-  --accent-primary: #38BDF8;
-  --accent-hover: #7DD3FC;
-  --accent-subtle: rgba(56, 189, 248, 0.15);
-  --accent-border: rgba(56, 189, 248, 0.36);
+  --accent-primary: #38A3E0;
+  --accent-hover: #67C1F0;
+  --accent-subtle: rgba(56, 163, 224, 0.15);
+  --accent-border: rgba(56, 163, 224, 0.36);
   --accent-on-primary: #000000;
 
   --brand-gold: #FACC15;
-  --brand-gold-mark: #FACC15;
+  --brand-gold-mark: #F4C400;
   --brand-gold-subtle: rgba(250, 204, 21, 0.14);
-  --wordmark-bar: #FACC15;
+  --wordmark-bar: #F4C400;
 
   --status-success: #4ADE80;
   --status-success-subtle: rgba(74, 222, 128, 0.14);
@@ -206,16 +206,16 @@
     --border-default: rgba(255, 255, 255, 0.13);
     --border-strong: rgba(255, 255, 255, 0.22);
 
-    --accent-primary: #38BDF8;
-    --accent-hover: #7DD3FC;
-    --accent-subtle: rgba(56, 189, 248, 0.15);
-    --accent-border: rgba(56, 189, 248, 0.36);
+    --accent-primary: #38A3E0;
+    --accent-hover: #67C1F0;
+    --accent-subtle: rgba(56, 163, 224, 0.15);
+    --accent-border: rgba(56, 163, 224, 0.36);
     --accent-on-primary: #000000;
 
     --brand-gold: #FACC15;
-    --brand-gold-mark: #FACC15;
+    --brand-gold-mark: #F4C400;
     --brand-gold-subtle: rgba(250, 204, 21, 0.14);
-    --wordmark-bar: #FACC15;
+    --wordmark-bar: #F4C400;
 
     --status-success: #4ADE80;
     --status-success-subtle: rgba(74, 222, 128, 0.14);
@@ -457,7 +457,7 @@ body.page-home .site-main {
 
 @media (min-width: 1024px) {
   body.page-home .site-main {
-    padding-top: var(--space-8);
+    padding-top: var(--space-6);
   }
 }
 
@@ -729,17 +729,11 @@ body.page-home .site-main {
 }
 
 .nav-socials {
-  display: none;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--border-subtle);
-}
-
-@media (min-width: 768px) {
-  .nav-socials {
-    display: flex;
-  }
+  gap: 6px;
+  padding-left: 0;
+  border-left: none;
 }
 
 /* Tactile Icon Buttons & Animated Theme Toggle */
@@ -781,11 +775,52 @@ body.page-home .site-main {
   height: var(--space-5);
 }
 
+.nav-socials .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.nav-socials .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-socials .icon-btn[data-social="facebook"] {
+  display: none;
+}
+
 .theme-toggle {
   background: var(--bg-subtle);
   border-color: var(--border-subtle);
   color: var(--text-primary);
   overflow: hidden;
+}
+
+.site-header .theme-toggle {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .nav-socials {
+    display: flex;
+    gap: var(--space-2);
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--border-subtle);
+  }
+  .nav-socials .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-socials .icon-btn svg {
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+  .nav-socials .icon-btn[data-social="facebook"] {
+    display: inline-flex;
+  }
+  .site-header .theme-toggle {
+    display: inline-flex;
+  }
 }
 
 .theme-icon-stack {
@@ -3049,12 +3084,6 @@ body.page-home .site-main {
 }
 
 .prose :is(p, li) {
-  text-align: justify;
-  -webkit-hyphens: auto;
-  hyphens: auto;
-}
-
-.prose :is(blockquote, figcaption, table, pre) :is(p, li) {
   text-align: left;
   -webkit-hyphens: none;
   hyphens: none;

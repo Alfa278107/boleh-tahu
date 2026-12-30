@@ -3,7 +3,7 @@
   const THEME_KEY = "boleh-tahu-theme";
   const isArticlePage = document.body.classList.contains("page-article");
   const THEME_COLORS = {
-    light: isArticlePage ? "#FFFFFF" : "#F8F9FA",
+    light: isArticlePage ? "#FFFFFF" : "#F5F7FA",
     dark: "#000000",
   };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
