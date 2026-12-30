@@ -1013,7 +1013,7 @@
         "scroll",
         () => {
           if (isSilentJumping) return;
-          queueCloneSettle(130);
+          queueCloneSettle(180);
           if (trackScrollTicking) return;
           trackScrollTicking = true;
           window.requestAnimationFrame(() => {

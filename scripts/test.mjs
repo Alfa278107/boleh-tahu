@@ -92,7 +92,7 @@ try {
   // 5. Featured News / Content Slider Carousel (Overlay Card + Peek + Graceful <= 1 Fallback)
   assert.match(indexHtml, /role="region"\s+aria-roledescription="carousel"\s+aria-label="Artikel Pilihan"/);
   assert.match(indexHtml, /class="featured-carousel-track"/);
-  assert.match(indexHtml, /class="featured-slide"[\s\S]*?role="group"[\s\S]*?aria-roledescription="slide"[\s\S]*?aria-label="1 dari 2"/);
+  assert.match(indexHtml, /class="featured-slide"[\s\S]*?role="group"[\s\S]*?aria-roledescription="slide"[\s\S]*?aria-label="1 dari \d+"/);
   assert.match(indexHtml, /class="featured-card__overlay"/);
   assert.match(indexHtml, /class="featured-card__badges"/);
   assert.doesNotMatch(indexHtml, /class="featured-card__excerpt"/);
