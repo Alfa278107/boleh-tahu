@@ -345,8 +345,6 @@
   // =========================================================================
   const siteHeader = document.querySelector("[data-site-header]") || document.querySelector(".site-header");
   const siteFooter = document.querySelector(".site-footer");
-  const articleHeader = document.querySelector("[data-article-header]");
-  const articleToolbar = document.querySelector("[data-article-toolbar]");
   const backToTopBtn = document.querySelector(".back-to-top[data-back-to-top]");
   const progressBar = document.querySelector("[data-reading-progress]");
   const needsProgressFallback = Boolean(progressBar && !CSS.supports("animation-timeline", "scroll()"));
@@ -414,15 +412,7 @@
       }
     }
 
-    // C. Desktop & Tablet Floating Article Toolbar (>= 768px, shown after passing article header)
-    if (articleToolbar) {
-      const passedHeader = articleHeader
-        ? articleHeader.getBoundingClientRect().bottom < 64
-        : y > 260;
-      articleToolbar.classList.toggle("is-visible", passedHeader);
-    }
-
-    // D. Home Floating Back to Top Button (> 360px + auto-hide before footer + SVG progress ring)
+    // C. Floating Back to Top Button (> 360px + auto-hide before footer + SVG progress ring)
     if (backToTopBtn) {
       const footerVisible = siteFooter
         ? siteFooter.getBoundingClientRect().top < window.innerHeight - 24

@@ -486,11 +486,10 @@ function renderFeaturedCard(post, basePath, index = 0) {
       <div class="featured-card__media">
         <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" ${imgLoadingAttr} decoding="async" />
       </div>
-      <div class="featured-card__badges">
-        <span class="badge badge--featured">Pilihan</span>
-        <span class="badge">${escapeHtml(post.category)}</span>
-      </div>
       <div class="featured-card__overlay">
+        <div class="featured-card__badges">
+          <span class="badge">${escapeHtml(post.category)}</span>
+        </div>
         <h3 class="featured-card__title">
           <a class="featured-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
         </h3>
@@ -601,7 +600,7 @@ export function renderFeaturedSection(featuredPosts, settings, basePath) {
       </section>`;
 }
 
-function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead = false) {
+function renderPostCard(post, basePath, index, _showFeaturedBadge = false, isLead = false) {
   const postUrl = withBase(`/posts/${post.slug}/`, basePath);
   const coverUrl = post.cover ? withBase(post.cover, basePath) : withBase("/uploads/banner-boleh-tahu.jpg", basePath);
   const searchBlob = `${post.title} ${post.excerpt} ${post.category}`.toLowerCase();
@@ -611,21 +610,18 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead
     <article class="post-card${leadClass}" data-post-card data-reveal data-category="${escapeHtml(post.category.toLowerCase())}" data-search="${escapeHtml(searchBlob)}" style="--stagger-index: ${Math.min(index, 4)}">
       <div class="post-card__media">
         <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />
-        <div class="post-card__badges">
-          ${showFeaturedBadge ? `<span class="badge badge--featured">Pilihan</span>` : ""}
-          <span class="badge">${escapeHtml(post.category)}</span>
-        </div>
       </div>
       <div class="post-card__body">
+        <span class="post-card__category">${escapeHtml(post.category)}</span>
+        <h3 class="post-card__title">
+          <a class="post-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
+        </h3>
+        <p class="post-card__excerpt">${escapeHtml(post.excerpt)}</p>
         <div class="post-card__meta">
           <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateShortLabel)}</time>
           <span aria-hidden="true">·</span>
           <span>${post.readingMinutes} mnt</span>
         </div>
-        <h3 class="post-card__title">
-          <a class="post-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
-        </h3>
-        <p class="post-card__excerpt">${escapeHtml(post.excerpt)}</p>
         <span class="post-card__cta" aria-hidden="true"><span class="post-card__cta-label">Baca selengkapnya</span> ${ICONS.arrowRight}</span>
       </div>
     </article>`;
@@ -840,16 +836,12 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
   ${extraOverlayHtml}
   ${renderMobileDock({ homeUrl, activeNav, isArticle, hasToc })}
 
-  ${
-    !isArticle
-      ? `<button class="back-to-top" type="button" data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas" tabindex="-1" aria-hidden="true">
-          <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
-            <circle cx="22" cy="22" r="20" pathLength="100" />
-          </svg>
-          <span class="back-to-top__arrow">${ICONS.arrowUp}</span>
-        </button>`
-      : ""
-  }
+  <button class="back-to-top" type="button" data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas" tabindex="-1" aria-hidden="true">
+    <svg class="back-to-top__ring" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" pathLength="100" />
+    </svg>
+    <span class="back-to-top__arrow">${ICONS.arrowUp}</span>
+  </button>
 
   <div class="toast" role="status" aria-live="polite" aria-atomic="true" data-toast>
     <span class="toast__icon">${ICONS.check}</span>
@@ -1311,9 +1303,9 @@ export function buildSite(options = {}) {
 
     const articleSidebarHtml = hasSidebar
       ? `
-            <aside class="article-sidebar" aria-label="Artikel rekomendasi dan daftar isi">
-              ${recommendedHtml}
+            <aside class="article-sidebar" aria-label="Daftar isi dan artikel rekomendasi">
               ${stickyTocHtml}
+              ${recommendedHtml}
             </aside>`
       : "";
 
@@ -1340,42 +1332,18 @@ export function buildSite(options = {}) {
             </nav>`
         : "";
 
-    const articleToolbarHtml = `
-  <aside class="article-toolbar" data-article-toolbar aria-label="Toolbar baca artikel">
-    ${
-      hasToc
-        ? `<button class="toolbar-btn" type="button" data-toc-toggle aria-expanded="false" aria-controls="toc-popover">
-            ${ICONS.list}
-            <span>Daftar Isi</span>
-          </button>
-          <span class="toolbar-sep" aria-hidden="true"></span>`
-        : ""
-    }
-    <button class="toolbar-btn" type="button" data-copy-link>
-      <span class="copy-icon-stack">${ICONS.link}${ICONS.check}</span>
-      <span data-copy-label>Salin Tautan</span>
-    </button>
-    <span class="toolbar-sep" aria-hidden="true"></span>
-    <button class="toolbar-btn toolbar-btn--icon" type="button" data-theme-toggle aria-label="Ganti tema warna" title="Ganti tema warna">
-      <span class="theme-icon-stack">${ICONS.sun}${ICONS.moon}</span>
-    </button>
-    <button class="toolbar-btn toolbar-btn--icon" type="button" data-scroll-top data-back-to-top aria-label="Kembali ke atas" title="Kembali ke atas">
-      ${ICONS.arrowUp}
-    </button>
-  </aside>
-  ${
-    hasToc
-      ? `<div class="toc-popover" id="toc-popover" data-toc-popover hidden role="dialog" aria-label="Daftar isi cepat">
-          <div class="toc-popover__head">
-            <span class="toc-popover__title">Daftar Isi <span class="toc-popover__pct tabular" data-toc-progress>0%</span></span>
-            <button class="toc-popover__close" type="button" data-toc-close aria-label="Tutup daftar isi">${ICONS.close}</button>
-          </div>
-          <ol class="toc-list toc-list--popover">
-            ${tocLinksHtml}
-          </ol>
-        </div>`
-      : ""
-  }`;
+    const articleToolbarHtml = hasToc
+      ? `
+  <div class="toc-popover" id="toc-popover" data-toc-popover hidden role="dialog" aria-label="Daftar isi cepat">
+    <div class="toc-popover__head">
+      <span class="toc-popover__title">Daftar Isi <span class="toc-popover__pct tabular" data-toc-progress>0%</span></span>
+      <button class="toc-popover__close" type="button" data-toc-close aria-label="Tutup daftar isi">${ICONS.close}</button>
+    </div>
+    <ol class="toc-list toc-list--popover">
+      ${tocLinksHtml}
+    </ol>
+  </div>`
+      : "";
 
     const articleBody = `
       <div class="container container--article-layout${hasSidebar ? " container--has-sidebar" : ""}">
