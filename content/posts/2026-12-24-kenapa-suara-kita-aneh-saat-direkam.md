@@ -2,7 +2,7 @@
 title: Kenapa Suara Kita Terdengar Aneh Saat Direkam di HP?
 date: 2026-12-24
 draft: false
-featured: true
+featured: false
 order: 6
 category: Fakta Unik
 excerpt: >-
