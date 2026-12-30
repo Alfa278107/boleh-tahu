@@ -4068,3 +4068,10 @@ body.is-lightbox-open {
     transform: none;
   }
 }
+@media (max-width: 767px) {
+    .byline-share-btn,
+      .share-strip .share-pill[data-copy-link] {
+          display: none;
+            }
+            }
+
