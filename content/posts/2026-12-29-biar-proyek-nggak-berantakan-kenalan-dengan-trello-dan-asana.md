@@ -39,8 +39,8 @@ Keunggulan Asana terasa saat proyek mulai rumit dan melibatkan banyak orang:
 
 ![](/uploads/1798579472447.jpg)
 
-- **Urutan Tugas (*Task Dependencies*)** **:** Kamu bisa mengunci aturan bahwa Tugas B baru boleh dikerjakan setelah Tugas A benar-benar beres, sehingga tim tidak saling mendahului.
-- **Pemantau Tujuan (*Goals* dan *Portfolios*)** **:** Pimpinan tim bisa memantau beberapa proyek sekaligus dan memastikan pekerjaan harian tetap mengarah ke target utama organisasi.
+- **Urutan Tugas (*Task Dependencies*)**: Kamu bisa mengunci aturan bahwa Tugas B baru boleh dikerjakan setelah Tugas A benar-benar beres, sehingga tim tidak saling mendahului.
+- **Pemantau Tujuan (*Goals* dan *Portfolios*)**: Pimpinan tim bisa memantau beberapa proyek sekaligus dan memastikan pekerjaan harian tetap mengarah ke target utama organisasi.
 
 ![](/uploads/1798579474701.jpg)
 
