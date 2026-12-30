@@ -29,6 +29,8 @@ const ICONS = {
   topics: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
   list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>`,
   chevronDown: `<svg class="toc-mobile__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+  chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
   whatsapp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>`,
   xBrand: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
 };
@@ -452,6 +454,135 @@ function renderSocialButtons(socials = {}, variant = "pill") {
   return items.join("");
 }
 
+function renderFeaturedCard(post, basePath, index = 0) {
+  const postUrl = withBase(`/posts/${post.slug}/`, basePath);
+  const coverUrl = post.cover ? withBase(post.cover, basePath) : withBase("/uploads/banner-boleh-tahu.jpg", basePath);
+  const imgLoadingAttr = index === 0 ? 'fetchpriority="high"' : 'loading="lazy"';
+
+  return `
+    <article class="featured-card">
+      <div class="featured-card__media">
+        <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(post.title)}" ${imgLoadingAttr} decoding="async" />
+        <div class="post-card__badges">
+          <span class="badge badge--featured">Pilihan</span>
+          <span class="badge">${escapeHtml(post.category)}</span>
+        </div>
+      </div>
+      <div class="featured-card__body">
+        <div class="featured-card__meta tabular">
+          <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
+          <span aria-hidden="true">·</span>
+          <span>${post.readingMinutes} menit baca</span>
+        </div>
+        <h3 class="featured-card__title">
+          <a class="featured-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
+        </h3>
+        <p class="featured-card__excerpt">${escapeHtml(post.excerpt)}</p>
+        <span class="featured-card__cta" aria-hidden="true"><span class="post-card__cta-label">Baca selengkapnya</span> ${ICONS.arrowRight}</span>
+      </div>
+    </article>`;
+}
+
+export function renderFeaturedSection(featuredPosts, settings, basePath) {
+  if (!featuredPosts || featuredPosts.length === 0) return "";
+  const sectionTitle = settings.featured_title || "Artikel Pilihan";
+  const total = featuredPosts.length;
+
+  // Graceful fallback when <= 1 featured post: static spotlight card without arrows, dots, or autoplay
+  if (total === 1) {
+    return `
+      <section class="featured-section" aria-labelledby="judul-pilihan">
+        <div class="section-head">
+          <h2 id="judul-pilihan" class="section-title">
+            <span class="section-mark" aria-hidden="true"></span>
+            ${escapeHtml(sectionTitle)}
+          </h2>
+          <span class="section-count">1 sorotan</span>
+        </div>
+        <div class="featured-static">
+          ${renderFeaturedCard(featuredPosts[0], basePath, 0)}
+        </div>
+      </section>`;
+  }
+
+  const slidesHtml = featuredPosts
+    .map(
+      (post, idx) => `
+            <div
+              class="featured-slide"
+              role="group"
+              aria-roledescription="slide"
+              aria-label="${idx + 1} dari ${total}"
+              data-featured-slide="${idx}"
+            >
+              ${renderFeaturedCard(post, basePath, idx)}
+            </div>`,
+    )
+    .join("");
+
+  const dotsHtml = featuredPosts
+    .map(
+      (_, idx) => `
+            <button
+              class="featured-dot${idx === 0 ? " is-active" : ""}"
+              type="button"
+              data-featured-dot="${idx}"
+              aria-label="Buka sorotan ke-${idx + 1}"
+              ${idx === 0 ? 'aria-current="true"' : ""}
+            >
+              <span class="featured-dot__pill" aria-hidden="true"></span>
+            </button>`,
+    )
+    .join("");
+
+  return `
+      <section class="featured-section" aria-labelledby="judul-pilihan">
+        <div class="section-head">
+          <h2 id="judul-pilihan" class="section-title">
+            <span class="section-mark" aria-hidden="true"></span>
+            ${escapeHtml(sectionTitle)}
+          </h2>
+          <span class="section-count">${total} sorotan</span>
+        </div>
+
+        <div
+          class="featured-carousel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="${escapeHtml(sectionTitle)}"
+          data-featured-carousel
+        >
+          <div class="featured-carousel__viewport">
+            <div class="featured-carousel-track" data-featured-track>
+              ${slidesHtml}
+            </div>
+            <button
+              class="featured-nav featured-nav-prev"
+              type="button"
+              data-featured-prev
+              aria-label="Sorotan sebelumnya"
+              title="Sorotan sebelumnya"
+            >
+              ${ICONS.chevronLeft}
+            </button>
+            <button
+              class="featured-nav featured-nav-next"
+              type="button"
+              data-featured-next
+              aria-label="Sorotan berikutnya"
+              title="Sorotan berikutnya"
+            >
+              ${ICONS.chevronRight}
+            </button>
+          </div>
+
+          <div class="featured-dots" role="group" aria-label="Navigasi slide artikel pilihan" data-featured-dots>
+            ${dotsHtml}
+          </div>
+        </div>
+      </section>`;
+}
+
 function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead = false) {
   const postUrl = withBase(`/posts/${post.slug}/`, basePath);
   const coverUrl = post.cover ? withBase(post.cover, basePath) : withBase("/uploads/banner-boleh-tahu.jpg", basePath);
@@ -822,24 +953,7 @@ export function buildSite(options = {}) {
   const avatarUrl = withBase(settings.avatar || "/uploads/avatar-boleh-tahu.jpg", basePath);
   const bannerUrl = settings.banner ? withBase(settings.banner, basePath) : "";
 
-  const featuredHighlights = featuredPosts.slice(0, 2);
-  const featuredGridClass = featuredHighlights.length === 1 ? "featured-grid--single" : "featured-grid--multi";
-  const featuredSectionHtml =
-    featuredHighlights.length > 0
-      ? `
-      <section class="featured-section" aria-labelledby="judul-pilihan">
-        <div class="section-head">
-          <h2 id="judul-pilihan" class="section-title">
-            <span class="section-mark" aria-hidden="true"></span>
-            ${escapeHtml(settings.featured_title || "Artikel Pilihan")}
-          </h2>
-          <span class="section-count">${featuredHighlights.length} sorotan</span>
-        </div>
-        <div class="featured-grid ${featuredGridClass}">
-          ${featuredHighlights.map((post, idx) => renderPostCard(post, basePath, idx, true, idx === 0)).join("")}
-        </div>
-      </section>`
-      : "";
+  const featuredSectionHtml = renderFeaturedSection(featuredPosts, settings, basePath);
 
   const categoryCounts = categories.map((cat) => ({
     name: cat,

@@ -116,7 +116,9 @@
   // 2. Media Shimmer Skeleton Loading Transition (Zero Text Blocking)
   // =========================================================================
   const mediaContainers = Array.from(
-    document.querySelectorAll(".post-card__media, .article-cover, .article-figure, .rec-item__thumb"),
+    document.querySelectorAll(
+      ".featured-card__media, .post-card__media, .article-cover, .article-figure, .rec-item__thumb",
+    ),
   );
   mediaContainers.forEach((container) => {
     const img = container.querySelector("img");
@@ -152,22 +154,41 @@
   };
 
   // =========================================================================
-  // 4. Floating Pill Mobile Nav — Sliding Active Indicator + ResizeObserver
+  // 4. Floating Pill Mobile Nav — Exclusive Active State + ResizeObserver
   // =========================================================================
   const mobileDock = document.querySelector("[data-mobile-dock]");
   const dockTrack = document.querySelector("[data-dock-track]");
   const dockIndicator = document.querySelector("[data-dock-indicator]");
   const dockItems = mobileDock ? Array.from(mobileDock.querySelectorAll(".dock-btn")) : [];
-  let activeDockBtn =
-    (mobileDock && mobileDock.querySelector('.dock-btn[aria-current="page"]')) || dockItems[0] || null;
+  const homeDockBtn = mobileDock ? mobileDock.querySelector('[data-dock-item="home"]') : null;
+  const searchDockBtn = mobileDock ? mobileDock.querySelector('[data-dock-item="search"]') : null;
+  const topicsDockBtn = mobileDock ? mobileDock.querySelector('[data-dock-item="topics"]') : null;
+  const tocDockBtn = mobileDock ? mobileDock.querySelector('[data-dock-item="toc"]') : null;
+
+  // On Home: default exclusively to "Beranda". On Article: no permanent active tab by default.
+  let activeDockBtn = isArticlePage
+    ? null
+    : homeDockBtn || (mobileDock && mobileDock.querySelector('.dock-btn[aria-current="page"]')) || null;
   let morphRafId = 0;
   let dockNavLockUntil = 0;
 
+  const clearDockIndicator = () => {
+    activeDockBtn = null;
+    dockItems.forEach((b) => b.classList.remove("is-active"));
+    if (dockIndicator) {
+      dockIndicator.classList.remove("is-ready", "is-syncing");
+    }
+  };
+
   const syncDockIndicator = (targetBtn, instant = false) => {
-    if (!mobileDock || !dockIndicator || !targetBtn) return;
-    if (window.innerWidth >= 768) return;
+    if (!mobileDock || !dockIndicator) return;
+    if (!targetBtn) {
+      clearDockIndicator();
+      return;
+    }
     activeDockBtn = targetBtn;
     dockItems.forEach((b) => b.classList.toggle("is-active", b === targetBtn));
+    if (window.innerWidth >= 768) return;
     if (instant) {
       dockIndicator.classList.add("is-syncing");
     } else {
@@ -206,7 +227,10 @@
   };
 
   if (activeDockBtn) {
+    syncDockIndicator(activeDockBtn, true);
     requestAnimationFrame(() => syncDockIndicator(activeDockBtn, true));
+  } else {
+    clearDockIndicator();
   }
 
   if (mobileDock) {
@@ -226,11 +250,22 @@
     });
   }
 
+  // Only Home navigation tabs ("home", "search", "topics") switch active tab on click.
+  // Article action buttons ("back", "copy", "theme", "top") stay transient; "toc" is controlled by popover state.
   dockItems.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (!btn.hasAttribute("data-theme-toggle")) {
-        dockNavLockUntil = performance.now() + 600;
+    btn.addEventListener("click", (event) => {
+      const itemKey = btn.dataset.dockItem || "";
+      if (!isArticlePage && (itemKey === "home" || itemKey === "search" || itemKey === "topics")) {
+        dockNavLockUntil = performance.now() + 650;
         syncDockIndicator(btn, false);
+        if (itemKey === "home") {
+          event.preventDefault();
+          if (searchInput && document.activeElement === searchInput) {
+            searchInput.blur();
+          }
+          setDockCompact(false);
+          window.scrollTo({ top: 0, behavior: scrollBehavior() });
+        }
       }
     });
   });
@@ -253,6 +288,13 @@
     if (!tocPopover) return;
     tocPopover.hidden = !open;
     tocToggles.forEach((btn) => btn.setAttribute("aria-expanded", String(open)));
+    if (isArticlePage) {
+      if (open && tocDockBtn) {
+        syncDockIndicator(tocDockBtn, false);
+      } else {
+        clearDockIndicator();
+      }
+    }
   };
 
   tocToggles.forEach((btn) => {
@@ -360,7 +402,7 @@
         performance.now() > dockNavLockUntil
       ) {
         const rect = daftarArtikelSection.getBoundingClientRect();
-        const targetKey = rect.top <= window.innerHeight * 0.45 ? "topics" : "home";
+        const targetKey = y > 72 && rect.top <= window.innerHeight * 0.45 ? "topics" : "home";
         const targetBtn = mobileDock.querySelector(`[data-dock-item="${targetKey}"]`);
         if (targetBtn && targetBtn !== activeDockBtn) {
           syncDockIndicator(targetBtn, false);
@@ -528,6 +570,33 @@
   }
 
   if (searchInput) {
+    searchInput.addEventListener("focus", () => {
+      if (!isArticlePage && searchDockBtn && window.innerWidth < 768) {
+        syncDockIndicator(searchDockBtn, false);
+      }
+    });
+
+    searchInput.addEventListener("blur", () => {
+      if (!isArticlePage && window.innerWidth < 768) {
+        requestAnimationFrame(() => {
+          if (activeDockBtn === searchDockBtn && document.activeElement !== searchInput) {
+            const rect = daftarArtikelSection ? daftarArtikelSection.getBoundingClientRect() : null;
+            const fallbackBtn =
+              window.scrollY > 72 && rect && rect.top <= window.innerHeight * 0.45
+                ? topicsDockBtn
+                : homeDockBtn;
+            if (fallbackBtn) syncDockIndicator(fallbackBtn, false);
+          }
+        });
+      }
+    });
+
+    searchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        searchInput.blur();
+      }
+    });
+
     document.addEventListener("keydown", (event) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       const active = document.activeElement;
@@ -742,5 +811,211 @@
     }
 
     renderList(false);
+  }
+
+  // =========================================================================
+  // 11. Featured News / Content Slider Carousel (Autoplay + Smart Pause + Swipe Sync)
+  // =========================================================================
+  const featuredCarousel = document.querySelector("[data-featured-carousel]");
+  if (featuredCarousel) {
+    const track = featuredCarousel.querySelector("[data-featured-track]");
+    const slides = Array.from(featuredCarousel.querySelectorAll("[data-featured-slide]"));
+    const dots = Array.from(featuredCarousel.querySelectorAll("[data-featured-dot]"));
+    const prevBtn = featuredCarousel.querySelector("[data-featured-prev]");
+    const nextBtn = featuredCarousel.querySelector("[data-featured-next]");
+
+    if (track && slides.length > 1) {
+      const AUTOPLAY_MS = 5500;
+      let currentIndex = 0;
+      let autoplayTimer = null;
+      let isHovered = false;
+      let isFocusedInside = false;
+      let isPointerDown = false;
+      let trackScrollTicking = false;
+
+      const setActiveSlideState = (index) => {
+        currentIndex = index;
+        dots.forEach((dot, idx) => {
+          const active = idx === index;
+          dot.classList.toggle("is-active", active);
+          if (active) {
+            dot.setAttribute("aria-current", "true");
+          } else {
+            dot.removeAttribute("aria-current");
+          }
+        });
+      };
+
+      const goToSlide = (targetIndex, smooth = true) => {
+        const nextIdx = ((targetIndex % slides.length) + slides.length) % slides.length;
+        const targetSlide = slides[nextIdx];
+        if (!targetSlide) return;
+        setActiveSlideState(nextIdx);
+        track.scrollTo({
+          left: targetSlide.offsetLeft,
+          behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+        });
+      };
+
+      const canAutoplay = () =>
+        !prefersReducedMotion() &&
+        !document.hidden &&
+        !isHovered &&
+        !isFocusedInside &&
+        !isPointerDown;
+
+      const stopAutoplay = () => {
+        if (autoplayTimer) {
+          clearTimeout(autoplayTimer);
+          autoplayTimer = null;
+        }
+      };
+
+      const scheduleAutoplay = () => {
+        stopAutoplay();
+        if (!canAutoplay()) return;
+        autoplayTimer = setTimeout(() => {
+          if (canAutoplay()) {
+            goToSlide(currentIndex + 1, true);
+          }
+          scheduleAutoplay();
+        }, AUTOPLAY_MS);
+      };
+
+      // Sync active pagination dot on manual swipe, arrow click, dot click, or autoplay
+      track.addEventListener(
+        "scroll",
+        () => {
+          if (trackScrollTicking) return;
+          trackScrollTicking = true;
+          window.requestAnimationFrame(() => {
+            trackScrollTicking = false;
+            const width = track.clientWidth;
+            if (width <= 0) return;
+            let closestIdx = 0;
+            let minDelta = Infinity;
+            const currentLeft = track.scrollLeft;
+            slides.forEach((slide, idx) => {
+              const dist = Math.abs(slide.offsetLeft - currentLeft);
+              if (dist < minDelta) {
+                minDelta = dist;
+                closestIdx = idx;
+              }
+            });
+            if (closestIdx !== currentIndex) {
+              setActiveSlideState(closestIdx);
+            }
+          });
+        },
+        { passive: true },
+      );
+
+      window.addEventListener(
+        "resize",
+        () => {
+          const activeSlide = slides[currentIndex];
+          if (activeSlide) {
+            track.scrollTo({ left: activeSlide.offsetLeft, behavior: "auto" });
+          }
+        },
+        { passive: true },
+      );
+
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          goToSlide(currentIndex - 1, true);
+          scheduleAutoplay();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          goToSlide(currentIndex + 1, true);
+          scheduleAutoplay();
+        });
+      }
+
+      dots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          const idx = Number(dot.dataset.featuredDot);
+          if (Number.isFinite(idx)) {
+            goToSlide(idx, true);
+            scheduleAutoplay();
+          }
+        });
+      });
+
+      // Keyboard ArrowLeft / ArrowRight when focus is inside carousel
+      featuredCarousel.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          goToSlide(currentIndex - 1, true);
+          scheduleAutoplay();
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          goToSlide(currentIndex + 1, true);
+          scheduleAutoplay();
+        }
+      });
+
+      // Smart UX-first pause & resume handlers
+      featuredCarousel.addEventListener("mouseenter", () => {
+        isHovered = true;
+        stopAutoplay();
+      });
+
+      featuredCarousel.addEventListener("mouseleave", () => {
+        isHovered = false;
+        scheduleAutoplay();
+      });
+
+      const onPointerHold = () => {
+        isPointerDown = true;
+        stopAutoplay();
+      };
+
+      const onPointerRelease = () => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        scheduleAutoplay();
+      };
+
+      featuredCarousel.addEventListener("pointerdown", onPointerHold, { passive: true });
+      featuredCarousel.addEventListener("touchstart", onPointerHold, { passive: true });
+      window.addEventListener("pointerup", onPointerRelease, { passive: true });
+      window.addEventListener("pointercancel", onPointerRelease, { passive: true });
+      window.addEventListener("touchend", onPointerRelease, { passive: true });
+      window.addEventListener("touchcancel", onPointerRelease, { passive: true });
+
+      featuredCarousel.addEventListener("focusin", () => {
+        isFocusedInside = true;
+        stopAutoplay();
+      });
+
+      featuredCarousel.addEventListener("focusout", (event) => {
+        if (!featuredCarousel.contains(event.relatedTarget)) {
+          isFocusedInside = false;
+          scheduleAutoplay();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          stopAutoplay();
+        } else {
+          scheduleAutoplay();
+        }
+      });
+
+      reducedMotionQuery.addEventListener("change", () => {
+        if (prefersReducedMotion()) {
+          stopAutoplay();
+        } else {
+          scheduleAutoplay();
+        }
+      });
+
+      scheduleAutoplay();
+    }
   }
 })();

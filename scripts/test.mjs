@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseFrontmatter, parseImageDirective, renderMarkdown, buildSite } from "./build.mjs";
+import vm from "node:vm";
+import { parseFrontmatter, parseImageDirective, renderMarkdown, renderFeaturedSection, buildSite } from "./build.mjs";
 
 // 1. YAML Frontmatter parsing
 const sampleMd = `---
@@ -87,6 +88,336 @@ try {
   }
   assert.ok(fs.existsSync(path.join(tmpDist, ".nojekyll")));
   assert.ok(fs.existsSync(path.join(tmpDist, "404.html")));
+
+  // 5. Featured News / Content Slider Carousel markup & graceful <= 1 fallback
+  assert.match(indexHtml, /role="region"\s+aria-roledescription="carousel"\s+aria-label="Artikel Pilihan"/);
+  assert.match(indexHtml, /class="featured-carousel-track"/);
+  assert.match(indexHtml, /class="featured-slide"[\s\S]*?role="group"[\s\S]*?aria-roledescription="slide"[\s\S]*?aria-label="1 dari 2"/);
+  assert.match(indexHtml, /class="featured-nav featured-nav-prev"/);
+  assert.match(indexHtml, /class="featured-nav featured-nav-next"/);
+  assert.match(indexHtml, /aria-label="Buka sorotan ke-1"\s+aria-current="true"/);
+
+  const singleFeaturedHtml = renderFeaturedSection(
+    [
+      {
+        slug: "contoh-satu",
+        title: "Judul Tunggal",
+        dateIso: "2026-12-28",
+        dateLabel: "28 Desember 2026",
+        readingMinutes: 3,
+        category: "Teknologi",
+        excerpt: "Ringkasan singkat.",
+        cover: "/uploads/a.jpg",
+      },
+    ],
+    { featured_title: "Artikel Pilihan" },
+    "",
+  );
+  assert.match(singleFeaturedHtml, /class="featured-static"/);
+  assert.doesNotMatch(singleFeaturedHtml, /data-featured-carousel/);
+  assert.doesNotMatch(singleFeaturedHtml, /featured-nav-prev/);
+  assert.doesNotMatch(singleFeaturedHtml, /featured-dots/);
+  assert.equal(renderFeaturedSection([], {}, ""), "");
+
+  // 6. Floating Pill Dock CSS rule & interactive JS verification (Bug A, Bug B, Carousel autoplay)
+  const stylesCss = fs.readFileSync(path.join(tmpDist, "styles.css"), "utf8");
+  assert.doesNotMatch(stylesCss, /\.dock-btn\[aria-current="page"\]/);
+  assert.match(stylesCss, /\.dock-btn\.is-active\s*\{/);
+
+  const appJs = fs.readFileSync(path.join(tmpDist, "app.js"), "utf8");
+
+  function createEl(tag, attrs = {}, rect = { top: 600, bottom: 900, left: 0, width: 80 }) {
+    const classes = new Set((attrs.className || "").split(/\s+/).filter(Boolean));
+    const listeners = {};
+    const attributes = { ...(attrs.attributes || {}) };
+    const el = {
+      tagName: tag.toUpperCase(),
+      id: attrs.id || "",
+      dataset: { ...(attrs.dataset || {}) },
+      hidden: Boolean(attrs.hidden),
+      textContent: attrs.textContent || "",
+      value: "",
+      offsetLeft: attrs.offsetLeft ?? 0,
+      offsetWidth: attrs.offsetWidth ?? 80,
+      clientWidth: attrs.clientWidth ?? 360,
+      scrollWidth: attrs.scrollWidth ?? 720,
+      scrollLeft: 0,
+      style: { setProperty() {} },
+      classList: {
+        add: (...names) => names.forEach((n) => classes.add(n)),
+        remove: (...names) => names.forEach((n) => classes.delete(n)),
+        toggle: (n, force) => {
+          const next = force === undefined ? !classes.has(n) : Boolean(force);
+          if (next) classes.add(n);
+          else classes.delete(n);
+          return next;
+        },
+        contains: (n) => classes.has(n),
+      },
+      setAttribute: (k, v) => {
+        attributes[k] = String(v);
+      },
+      getAttribute: (k) => attributes[k] ?? null,
+      removeAttribute: (k) => {
+        delete attributes[k];
+      },
+      addEventListener: (type, fn) => {
+        (listeners[type] ||= []).push(fn);
+      },
+      dispatch: (type, extra = {}) => {
+        (listeners[type] || []).forEach((fn) =>
+          fn({
+            target: el,
+            preventDefault() {},
+            stopPropagation() {},
+            ...extra,
+          }),
+        );
+      },
+      getBoundingClientRect: () => rect,
+      scrollIntoView() {},
+      scrollTo({ left = 0 } = {}) {
+        el.scrollLeft = left;
+      },
+      appendChild() {},
+      contains: (other) => other === el,
+      matches: () => false,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+    };
+    return el;
+  }
+
+  // 6A. Home Mobile Dock exclusive highlight + Featured Carousel autoplay & pause
+  {
+    const dockIndicator = createEl("span", { className: "dock-indicator" });
+    const homeBtn = createEl("a", { className: "dock-btn", dataset: { dockItem: "home" }, attributes: { "aria-current": "page" }, offsetLeft: 6, offsetWidth: 84 });
+    const searchBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "search" }, offsetLeft: 94, offsetWidth: 84 });
+    const topicsBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "topics" }, offsetLeft: 182, offsetWidth: 84 });
+    const themeBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "theme" }, offsetLeft: 270, offsetWidth: 84 });
+    const dockBtns = [homeBtn, searchBtn, topicsBtn, themeBtn];
+    const searchInput = createEl("input");
+    const daftarArtikel = createEl("section", { id: "daftar-artikel" }, { top: 640, bottom: 1400, left: 0, width: 390 });
+
+    const slide0 = createEl("div", { dataset: { featuredSlide: "0" }, offsetLeft: 0 });
+    const slide1 = createEl("div", { dataset: { featuredSlide: "1" }, offsetLeft: 376 });
+    const dot0 = createEl("button", { className: "featured-dot is-active", dataset: { featuredDot: "0" }, attributes: { "aria-current": "true" } });
+    const dot1 = createEl("button", { className: "featured-dot", dataset: { featuredDot: "1" } });
+    const prevBtn = createEl("button");
+    const nextBtn = createEl("button");
+    const track = createEl("div", { clientWidth: 360 });
+    const carousel = createEl("div");
+    carousel.querySelector = (sel) => {
+      if (sel === "[data-featured-track]") return track;
+      if (sel === "[data-featured-prev]") return prevBtn;
+      if (sel === "[data-featured-next]") return nextBtn;
+      return null;
+    };
+    carousel.querySelectorAll = (sel) => {
+      if (sel === "[data-featured-slide]") return [slide0, slide1];
+      if (sel === "[data-featured-dot]") return [dot0, dot1];
+      return [];
+    };
+
+    const mobileDock = createEl("nav", { className: "mobile-dock" });
+    mobileDock.querySelectorAll = (sel) => (sel === ".dock-btn" ? dockBtns : []);
+    mobileDock.querySelector = (sel) => {
+      if (sel === '[data-dock-item="home"]') return homeBtn;
+      if (sel === '[data-dock-item="search"]') return searchBtn;
+      if (sel === '[data-dock-item="topics"]') return topicsBtn;
+      return null;
+    };
+
+    let activeEl = null;
+    searchInput.focus = () => {
+      activeEl = searchInput;
+      searchInput.dispatch("focus");
+    };
+    searchInput.blur = () => {
+      activeEl = null;
+      searchInput.dispatch("blur");
+    };
+
+    const timers = new Map();
+    let timerSeq = 1;
+    const doc = createEl("document");
+    doc.documentElement = createEl("html");
+    doc.documentElement.scrollHeight = 2000;
+    doc.head = createEl("head");
+    doc.body = createEl("body", { className: "page-home" });
+    doc.createElement = (t) => createEl(t);
+    doc.hidden = false;
+    Object.defineProperty(doc, "activeElement", { get: () => activeEl });
+    doc.getElementById = (id) => (id === "daftar-artikel" ? daftarArtikel : null);
+    doc.querySelector = (sel) => {
+      if (sel === "[data-mobile-dock]") return mobileDock;
+      if (sel === "[data-dock-indicator]") return dockIndicator;
+      if (sel === "[data-search-input]") return searchInput;
+      if (sel === "[data-featured-carousel]") return carousel;
+      return null;
+    };
+    doc.querySelectorAll = (sel) => {
+      if (sel === "[data-dock-search]") return [searchBtn];
+      if (sel === "[data-dock-topics]") return [topicsBtn];
+      return [];
+    };
+
+    const win = createEl("window");
+    win.innerWidth = 390;
+    win.innerHeight = 844;
+    win.scrollY = 0;
+    win.location = { hash: "", href: "https://bolehtahu.my.id/" };
+    win.localStorage = { getItem: () => null, setItem() {} };
+    win.matchMedia = () => ({ matches: false, addEventListener() {} });
+    win.requestAnimationFrame = (cb) => {
+      cb(16);
+      return 1;
+    };
+    win.cancelAnimationFrame = () => {};
+    win.CSS = { supports: () => true };
+
+    vm.runInNewContext(appJs, {
+      window: win,
+      document: doc,
+      localStorage: win.localStorage,
+      CSS: win.CSS,
+      performance: { now: () => 1000 },
+      requestAnimationFrame: win.requestAnimationFrame,
+      cancelAnimationFrame: win.cancelAnimationFrame,
+      setTimeout: (fn, ms) => {
+        const id = timerSeq++;
+        timers.set(id, { fn, ms });
+        return id;
+      },
+      clearTimeout: (id) => timers.delete(id),
+    });
+
+    // Default on Home: exclusively Beranda is active
+    assert.equal(homeBtn.classList.contains("is-active"), true);
+    assert.equal(searchBtn.classList.contains("is-active"), false);
+    assert.equal(topicsBtn.classList.contains("is-active"), false);
+
+    // Click Cari -> moves exclusively to Cari (Beranda is NO LONGER active)
+    searchBtn.dispatch("click");
+    assert.equal(homeBtn.classList.contains("is-active"), false);
+    assert.equal(searchBtn.classList.contains("is-active"), true);
+
+    // Closing/blurring search returns active highlight exclusively to Beranda
+    searchInput.blur();
+    assert.equal(homeBtn.classList.contains("is-active"), true);
+    assert.equal(searchBtn.classList.contains("is-active"), false);
+
+    // Click Topik -> moves exclusively to Topik
+    topicsBtn.dispatch("click");
+    assert.equal(homeBtn.classList.contains("is-active"), false);
+    assert.equal(topicsBtn.classList.contains("is-active"), true);
+
+    // Click Beranda -> returns exclusively to Beranda
+    homeBtn.dispatch("click");
+    assert.equal(homeBtn.classList.contains("is-active"), true);
+    assert.equal(topicsBtn.classList.contains("is-active"), false);
+
+    // Featured Carousel autoplay (5500ms) + smart pause on hover + keyboard ArrowLeft
+    const autoplayEntry = [...timers.values()].find((t) => t.ms === 5500);
+    assert.ok(autoplayEntry, "Autoplay 5500ms timer harus terjadwal");
+    autoplayEntry.fn();
+    assert.equal(dot1.classList.contains("is-active"), true);
+    assert.equal(dot1.getAttribute("aria-current"), "true");
+    assert.equal(dot0.classList.contains("is-active"), false);
+    assert.equal(track.scrollLeft, 376);
+
+    carousel.dispatch("mouseenter");
+    assert.equal([...timers.values()].some((t) => t.ms === 5500), false, "Autoplay harus berhenti saat hover");
+    carousel.dispatch("mouseleave");
+    assert.equal([...timers.values()].some((t) => t.ms === 5500), true, "Autoplay harus lanjut setelah mouseleave");
+
+    carousel.dispatch("keydown", { key: "ArrowLeft" });
+    assert.equal(dot0.classList.contains("is-active"), true);
+    assert.equal(track.scrollLeft, 0);
+  }
+
+  // 6B. Article Mobile Dock: Kembali is NOT permanently active; only TOC highlights while popover open
+  {
+    const dockIndicator = createEl("span", { className: "dock-indicator" });
+    const backBtn = createEl("a", { className: "dock-btn", dataset: { dockItem: "back" }, offsetLeft: 6, offsetWidth: 68 });
+    const tocBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "toc" }, offsetLeft: 78, offsetWidth: 68 });
+    const copyBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "copy" }, offsetLeft: 150, offsetWidth: 68 });
+    const themeBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "theme" }, offsetLeft: 222, offsetWidth: 68 });
+    const topBtn = createEl("button", { className: "dock-btn", dataset: { dockItem: "top" }, offsetLeft: 294, offsetWidth: 68 });
+    const dockBtns = [backBtn, tocBtn, copyBtn, themeBtn, topBtn];
+    const tocPopover = createEl("div", { hidden: true });
+
+    const mobileDock = createEl("nav", { className: "mobile-dock" });
+    mobileDock.querySelectorAll = (sel) => (sel === ".dock-btn" ? dockBtns : []);
+    mobileDock.querySelector = (sel) => (sel === '[data-dock-item="toc"]' ? tocBtn : null);
+
+    const doc = createEl("document");
+    doc.documentElement = createEl("html");
+    doc.documentElement.scrollHeight = 2400;
+    doc.head = createEl("head");
+    doc.body = createEl("body", { className: "page-article" });
+    doc.createElement = (t) => createEl(t);
+    doc.hidden = false;
+    doc.getElementById = () => null;
+    doc.querySelector = (sel) => {
+      if (sel === "[data-mobile-dock]") return mobileDock;
+      if (sel === "[data-dock-indicator]") return dockIndicator;
+      if (sel === "[data-toc-popover]") return tocPopover;
+      return null;
+    };
+    doc.querySelectorAll = (sel) => {
+      if (sel === "[data-toc-toggle]") return [tocBtn];
+      return [];
+    };
+
+    const win = createEl("window");
+    win.innerWidth = 390;
+    win.innerHeight = 844;
+    win.scrollY = 0;
+    win.location = { hash: "", href: "https://bolehtahu.my.id/posts/contoh/" };
+    win.localStorage = { getItem: () => null, setItem() {} };
+    win.matchMedia = () => ({ matches: false, addEventListener() {} });
+    win.requestAnimationFrame = (cb) => {
+      cb(16);
+      return 1;
+    };
+    win.cancelAnimationFrame = () => {};
+    win.CSS = { supports: () => true };
+
+    vm.runInNewContext(appJs, {
+      window: win,
+      document: doc,
+      localStorage: win.localStorage,
+      CSS: win.CSS,
+      performance: { now: () => 1000 },
+      requestAnimationFrame: win.requestAnimationFrame,
+      cancelAnimationFrame: win.cancelAnimationFrame,
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+    });
+
+    // No button (including Kembali) is active on Article page load
+    assert.equal(dockBtns.some((b) => b.classList.contains("is-active")), false);
+    assert.equal(dockIndicator.classList.contains("is-ready"), false);
+
+    // Clicking transient action buttons (Kembali, Salin, Atas) does NOT make them active tabs
+    backBtn.dispatch("click");
+    topBtn.dispatch("click");
+    assert.equal(backBtn.classList.contains("is-active"), false);
+    assert.equal(topBtn.classList.contains("is-active"), false);
+    assert.equal(dockIndicator.classList.contains("is-ready"), false);
+
+    // Opening Daftar Isi popover highlights ONLY Daftar Isi; closing it clears highlight
+    tocBtn.dispatch("click");
+    assert.equal(tocPopover.hidden, false);
+    assert.equal(tocBtn.classList.contains("is-active"), true);
+    assert.equal(dockIndicator.classList.contains("is-ready"), true);
+
+    tocBtn.dispatch("click");
+    assert.equal(tocPopover.hidden, true);
+    assert.equal(tocBtn.classList.contains("is-active"), false);
+    assert.equal(dockIndicator.classList.contains("is-ready"), false);
+  }
 } finally {
   fs.rmSync(tmpDist, { recursive: true, force: true });
 }
