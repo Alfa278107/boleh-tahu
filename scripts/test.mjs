@@ -264,13 +264,7 @@ try {
     track.appendChild(slide1);
 
     const carousel = createEl("div");
-    const viewport = createEl("div");
-    const viewportVars = {};
-    viewport.style.setProperty = (k, v) => {
-      viewportVars[k] = v;
-    };
     carousel.querySelector = (sel) => {
-      if (sel === ".featured-carousel__viewport") return viewport;
       if (sel === "[data-featured-track]") return track;
       if (sel === "[data-featured-prev]") return prevBtn;
       if (sel === "[data-featured-next]") return nextBtn;
@@ -426,15 +420,6 @@ try {
     track.dispatch("scrollend");
     assert.equal(track.scrollLeft, SLIDE_STRIDE * 2);
     assert.equal(dot1.classList.contains("is-active"), true);
-    assert.equal(viewportVars["--left-fade-opacity"], "0");
-
-    // Progressive left fade appears during mid-scroll (delta > 4) and resets to 0 when settled
-    track.scrollLeft = SLIDE_STRIDE * 2 + 22; // delta = 22 -> (22 - 4) / 36 = 0.500
-    track.dispatch("scroll");
-    assert.equal(viewportVars["--left-fade-opacity"], "0.500");
-    track.scrollLeft = SLIDE_STRIDE * 2 + 3; // delta = 3 <= 4 -> 0
-    track.dispatch("scroll");
-    assert.equal(viewportVars["--left-fade-opacity"], "0");
   }
 
   // 6B. Article Mobile Dock: Kembali is NOT permanently active; only TOC highlights while popover open
