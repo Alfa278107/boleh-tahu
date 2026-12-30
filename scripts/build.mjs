@@ -11,6 +11,11 @@ const MONTHS_ID = [
   "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
 
+const MONTHS_SHORT_ID = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
 // Inline crisp SVG icons (no external icon library or emoji needed)
 const ICONS = {
   youtube: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>`,
@@ -422,6 +427,22 @@ function formatDateId(dateValue) {
   return `${Number(day)} ${MONTHS_ID[Number(month) - 1] || month} ${year}`;
 }
 
+function formatDateShortId(dateValue) {
+  const str = String(dateValue || "").slice(0, 10);
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return str || "";
+  const [, year, month, day] = m;
+  return `${Number(day)} ${MONTHS_SHORT_ID[Number(month) - 1] || month} ${year}`;
+}
+
+function formatDateDayMonthId(dateValue) {
+  const str = String(dateValue || "").slice(0, 10);
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return str || "";
+  const [, , month, day] = m;
+  return `${Number(day)} ${MONTHS_SHORT_ID[Number(month) - 1] || month}`;
+}
+
 function estimateReadingMinutes(markdown = "") {
   const words = String(markdown)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
@@ -597,9 +618,9 @@ function renderPostCard(post, basePath, index, showFeaturedBadge = false, isLead
       </div>
       <div class="post-card__body">
         <div class="post-card__meta">
-          <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateLabel)}</time>
+          <time datetime="${escapeHtml(post.dateIso)}">${escapeHtml(post.dateShortLabel)}</time>
           <span aria-hidden="true">·</span>
-          <span>${post.readingMinutes} menit baca</span>
+          <span>${post.readingMinutes} mnt</span>
         </div>
         <h3 class="post-card__title">
           <a class="post-card__link" href="${escapeHtml(postUrl)}">${escapeHtml(post.title)}</a>
@@ -992,6 +1013,8 @@ export function buildSite(options = {}) {
         title: String(data.title || filename.replace(/\.md$/i, "")),
         dateIso,
         dateLabel: formatDateId(dateIso),
+        dateShortLabel: formatDateShortId(dateIso),
+        dateDayMonth: formatDateDayMonthId(dateIso),
         draft: data.draft === true || data.draft === "true",
         featured: data.featured === true || data.featured === "true",
         order: Number.isFinite(Number(data.order)) ? Number(data.order) : 999,
@@ -1077,7 +1100,6 @@ export function buildSite(options = {}) {
   }));
 
   const quickReads = posts.slice(0, 4);
-  const socialCardsHtml = renderSocialButtons(settings.socials, "card");
 
   const homeBody = `
     <div class="container">
@@ -1161,9 +1183,9 @@ export function buildSite(options = {}) {
             <div class="mini-post-list">
               ${quickReads
                 .map(
-                  (post, idx) => `
+                  (post) => `
                   <a class="mini-post" href="${escapeHtml(withBase(`/posts/${post.slug}/`, basePath))}">
-                    <span class="mini-post__num">0${idx + 1}</span>
+                    <span class="mini-post__num">${escapeHtml(post.dateDayMonth)}</span>
                     <span>
                       <span class="mini-post__title">${escapeHtml(post.title)}</span>
                       <span class="mini-post__meta">${escapeHtml(post.category)} · ${post.readingMinutes} menit baca</span>
@@ -1171,18 +1193,6 @@ export function buildSite(options = {}) {
                   </a>`,
                 )
                 .join("")}
-            </div>
-          </section>`
-              : ""
-          }
-
-          ${
-            socialCardsHtml
-              ? `
-          <section class="widget" data-reveal aria-labelledby="widget-sosmed">
-            <h2 id="widget-sosmed" class="widget__title">Ikuti ${escapeHtml(settings.blog_name)}</h2>
-            <div class="follow-stack">
-              ${socialCardsHtml}
             </div>
           </section>`
               : ""
@@ -1238,7 +1248,13 @@ export function buildSite(options = {}) {
             </details>`
       : "";
 
-    const otherPosts = posts.filter((p) => p.slug !== post.slug);
+    const excludedSlugs = new Set(
+      [post.slug, prevPost && prevPost.slug, nextPost && nextPost.slug].filter(Boolean),
+    );
+    let otherPosts = posts.filter((p) => !excludedSlugs.has(p.slug));
+    if (otherPosts.length === 0) {
+      otherPosts = posts.filter((p) => p.slug !== post.slug);
+    }
     const sameCatPosts = otherPosts.filter(
       (p) => p.category.toLowerCase() === post.category.toLowerCase(),
     );

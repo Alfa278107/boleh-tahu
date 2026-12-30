@@ -344,6 +344,7 @@
   //     Back-to-Top + TOC Scroll-Spy + Reading Percentage)
   // =========================================================================
   const siteHeader = document.querySelector("[data-site-header]") || document.querySelector(".site-header");
+  const siteFooter = document.querySelector(".site-footer");
   const articleHeader = document.querySelector("[data-article-header]");
   const articleToolbar = document.querySelector("[data-article-toolbar]");
   const backToTopBtn = document.querySelector(".back-to-top[data-back-to-top]");
@@ -421,9 +422,12 @@
       articleToolbar.classList.toggle("is-visible", passedHeader);
     }
 
-    // D. Home Floating Back to Top Button (> 360px + SVG progress ring)
+    // D. Home Floating Back to Top Button (> 360px + auto-hide before footer + SVG progress ring)
     if (backToTopBtn) {
-      const showBackTop = y > 360;
+      const footerVisible = siteFooter
+        ? siteFooter.getBoundingClientRect().top < window.innerHeight - 24
+        : false;
+      const showBackTop = y > 360 && !footerVisible;
       backToTopBtn.classList.toggle("is-visible", showBackTop);
       if (showBackTop) {
         backToTopBtn.removeAttribute("tabindex");
@@ -1135,5 +1139,97 @@
 
       scheduleAutoplay();
     }
+  }
+
+  // =========================================================================
+  // 12. Lightweight Image & Infographic Zoom Lightbox (.prose img)
+  // =========================================================================
+  const proseRoot = articleProse || document.querySelector(".prose");
+  if (proseRoot) {
+    let lightboxEl = null;
+    let lightboxImg = null;
+    let lightboxCap = null;
+    let lightboxClose = null;
+    let lastFocusedEl = null;
+    let savedBodyOverflow = "";
+
+    const closeLightbox = () => {
+      if (!lightboxEl || lightboxEl.hidden) return;
+      lightboxEl.hidden = true;
+      document.body.classList.remove("is-lightbox-open");
+      document.body.style.overflow = savedBodyOverflow;
+      if (lightboxImg) lightboxImg.removeAttribute("src");
+      if (lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+        lastFocusedEl.focus({ preventScroll: true });
+      }
+    };
+
+    const ensureLightbox = () => {
+      if (lightboxEl) return;
+      lightboxEl = document.createElement("div");
+      lightboxEl.className = "img-lightbox";
+      lightboxEl.setAttribute("role", "dialog");
+      lightboxEl.setAttribute("aria-modal", "true");
+      lightboxEl.setAttribute("aria-label", "Perbesar gambar");
+      lightboxEl.hidden = true;
+
+      lightboxClose = document.createElement("button");
+      lightboxClose.type = "button";
+      lightboxClose.className = "img-lightbox__close";
+      lightboxClose.setAttribute("aria-label", "Tutup pratinjau gambar");
+      lightboxClose.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+      lightboxImg = document.createElement("img");
+      lightboxImg.className = "img-lightbox__img";
+      lightboxImg.alt = "";
+
+      lightboxCap = document.createElement("p");
+      lightboxCap.className = "img-lightbox__caption";
+
+      lightboxEl.appendChild(lightboxClose);
+      lightboxEl.appendChild(lightboxImg);
+      lightboxEl.appendChild(lightboxCap);
+      document.body.appendChild(lightboxEl);
+
+      lightboxClose.addEventListener("click", closeLightbox);
+      lightboxEl.addEventListener("click", (e) => {
+        if (e.target === lightboxEl) {
+          closeLightbox();
+        }
+      });
+    };
+
+    proseRoot.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!target || target.tagName !== "IMG") return;
+      if (typeof target.closest === "function" && target.closest("a[href]")) return;
+      const src = target.currentSrc || target.getAttribute("src");
+      if (!src) return;
+
+      ensureLightbox();
+      lastFocusedEl = document.activeElement;
+      savedBodyOverflow = document.body.style.overflow || "";
+
+      const figure = typeof target.closest === "function" ? target.closest("figure") : null;
+      const figCap = figure ? figure.querySelector("figcaption") : null;
+      const caption = ((figCap && figCap.textContent) || target.getAttribute("alt") || "").trim();
+
+      lightboxImg.src = src;
+      lightboxImg.alt = caption;
+      lightboxCap.textContent = caption;
+      lightboxCap.hidden = !caption;
+
+      lightboxEl.hidden = false;
+      document.body.classList.add("is-lightbox-open");
+      document.body.style.overflow = "hidden";
+      lightboxClose.focus({ preventScroll: true });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && lightboxEl && !lightboxEl.hidden) {
+        closeLightbox();
+      }
+    });
   }
 })();
