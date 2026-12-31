@@ -776,7 +776,7 @@ function renderLayout({ title, description, ogImage, pagePath = "/", siteUrl, ba
         if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
         const dark = t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
         const m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", dark ? "#000000" : "${isArticle ? "#FFFFFF" : "#F5F7FA"}");
+        if (m) m.setAttribute("content", dark ? "#181818" : "${isArticle ? "#FFFFFF" : "#F5F7FA"}");
       } catch {}
     })();
   </script>

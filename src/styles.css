@@ -126,28 +126,28 @@
 }
 
 :root[data-theme="dark"] {
-  --bg-canvas: #000000;
-  --bg-article-canvas: #000000;
-  --bg-surface: #111113;
-  --bg-surface-elevated: #1A1A1E;
-  --bg-subtle: #161619;
-  --bg-chrome: rgba(10, 10, 12, 0.84);
-  --bg-pill-dock: rgba(18, 18, 22, 0.84);
+  --bg-canvas: #181818;
+  --bg-article-canvas: #181818;
+  --bg-surface: #212121;
+  --bg-surface-elevated: #282828;
+  --bg-subtle: #242424;
+  --bg-chrome: rgba(24, 24, 24, 0.88);
+  --bg-pill-dock: rgba(33, 33, 33, 0.90);
   --border-pill-dock: rgba(255, 255, 255, 0.14);
   --bg-code-block: #070709;
   --text-code-block: #F5F5F7;
-  --bg-media: #161619;
+  --bg-media: #242424;
   --bg-badge-media: rgba(10, 10, 12, 0.86);
   --text-badge-media: #F5F5F7;
   --skeleton-shine: rgba(255, 255, 255, 0.06);
 
-  --text-primary: #F5F5F7;
-  --text-secondary: #B4B4BC;
-  --text-tertiary: #8E8E93;
+  --text-primary: #F1F1F1;
+  --text-secondary: #CCCCCC;
+  --text-tertiary: #AAAAAA;
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-default: rgba(255, 255, 255, 0.13);
-  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-default: #3D3D3D;
+  --border-strong: #525252;
 
   --accent-primary: #38A3E0;
   --accent-hover: #67C1F0;
@@ -183,28 +183,28 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-canvas: #000000;
-    --bg-article-canvas: #000000;
-    --bg-surface: #111113;
-    --bg-surface-elevated: #1A1A1E;
-    --bg-subtle: #161619;
-    --bg-chrome: rgba(10, 10, 12, 0.84);
-    --bg-pill-dock: rgba(18, 18, 22, 0.84);
+    --bg-canvas: #181818;
+    --bg-article-canvas: #181818;
+    --bg-surface: #212121;
+    --bg-surface-elevated: #282828;
+    --bg-subtle: #242424;
+    --bg-chrome: rgba(24, 24, 24, 0.88);
+    --bg-pill-dock: rgba(33, 33, 33, 0.90);
     --border-pill-dock: rgba(255, 255, 255, 0.14);
     --bg-code-block: #070709;
     --text-code-block: #F5F5F7;
-    --bg-media: #161619;
+    --bg-media: #242424;
     --bg-badge-media: rgba(10, 10, 12, 0.86);
     --text-badge-media: #F5F5F7;
     --skeleton-shine: rgba(255, 255, 255, 0.06);
 
-    --text-primary: #F5F5F7;
-    --text-secondary: #B4B4BC;
-    --text-tertiary: #8E8E93;
+    --text-primary: #F1F1F1;
+    --text-secondary: #CCCCCC;
+    --text-tertiary: #AAAAAA;
 
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-default: rgba(255, 255, 255, 0.13);
-    --border-strong: rgba(255, 255, 255, 0.22);
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-default: #3D3D3D;
+    --border-strong: #525252;
 
     --accent-primary: #38A3E0;
     --accent-hover: #67C1F0;
@@ -1600,21 +1600,21 @@ body.page-home .site-main {
   opacity: 1;
 }
 
-/* Search & Category Filter Toolbar (Compact Above-the-Fold on < 1024px) */
+/* Search & Category Filter Toolbar (Frameless on Canvas) */
 .filter-bar {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
-  padding: 10px;
-  margin-bottom: var(--space-4);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-bottom: var(--space-5);
   display: grid;
-  gap: var(--space-2);
+  gap: 10px;
 }
 
 @media (min-width: 1024px) {
   .filter-bar {
-    padding: var(--space-3);
+    padding: 0;
     margin-bottom: var(--space-5);
     gap: 0;
   }
@@ -1651,7 +1651,7 @@ body.page-home .site-main {
   padding: 6px var(--space-10) 6px 36px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -1764,7 +1764,7 @@ body.page-home .site-main {
   right: 0;
   bottom: 0;
   width: var(--space-8);
-  background: linear-gradient(90deg, transparent, var(--bg-surface));
+  background: linear-gradient(90deg, transparent, var(--bg-canvas));
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-standard);
 }
@@ -1811,7 +1811,7 @@ body.page-home .site-main {
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-family: inherit;
   font-size: var(--text-xs);
@@ -4068,10 +4068,3 @@ body.is-lightbox-open {
     transform: none;
   }
 }
-@media (max-width: 767px) {
-    .byline-share-btn,
-      .share-strip .share-pill[data-copy-link] {
-          display: none;
-            }
-            }
-

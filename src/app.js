@@ -4,7 +4,7 @@
   const isArticlePage = document.body.classList.contains("page-article");
   const THEME_COLORS = {
     light: isArticlePage ? "#FFFFFF" : "#F5F7FA",
-    dark: "#000000",
+    dark: "#181818",
   };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
