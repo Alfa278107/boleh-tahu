@@ -4,7 +4,7 @@
   const isArticlePage = document.body.classList.contains("page-article");
   const THEME_COLORS = {
     light: isArticlePage ? "#FFFFFF" : "#F5F7FA",
-    dark: "#181818",
+    dark: "#141415",
   };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -95,7 +95,7 @@
             ],
           },
           {
-            duration: 420,
+            duration: 360,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
             pseudoElement: "::view-transition-new(root)",
           },
@@ -730,21 +730,21 @@
                   { transform: "translate3d(0, 0, 0)" },
                 ],
                 {
-                  duration: 260,
+                  duration: 300,
                   easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                 },
               );
             }
           } else {
-            const delay = Math.min(enterStep, 4) * 35;
+            const delay = Math.min(enterStep, 4) * 40;
             enterStep++;
             card.animate(
               [
-                { opacity: 0, transform: "translate3d(0, 12px, 0) scale(0.97)" },
-                { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+                { opacity: 0, transform: "translate3d(0, 8px, 0)" },
+                { opacity: 1, transform: "translate3d(0, 0, 0)" },
               ],
               {
-                duration: 260,
+                duration: 300,
                 delay,
                 easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                 fill: "backwards",
@@ -1168,7 +1168,7 @@
       lightboxClose.className = "img-lightbox__close";
       lightboxClose.setAttribute("aria-label", "Tutup pratinjau gambar");
       lightboxClose.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
       lightboxImg = document.createElement("img");
       lightboxImg.className = "img-lightbox__img";
